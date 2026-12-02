@@ -7,6 +7,16 @@
 
   <Import Project=".\_Common.props" />
 
+  <!-- Keep platform package versions aligned when adding a new test target framework.
+       Override central versions only for tests and test apps, not shipping SDK projects. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+    <PackageVersion Update="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.Http" Version="11.0.0" />
+    <PackageVersion Update="Microsoft.Extensions.Options" Version="11.0.0" />
+  </ItemGroup>
+
   <PropertyGroup>
     <!-- Our test matrix includes every currently supported version of .NET
           - net4.5.2 (EoL April 2022)
