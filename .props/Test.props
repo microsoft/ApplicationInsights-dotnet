@@ -18,16 +18,21 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <!-- Our test matrix includes every currently supported version of .NET
+    <!-- Our test matrix includes supported and legacy versions of .NET
           - net4.5.2 (EoL April 2022)
           - net4.6.0 (EoL April 2022)
           - net4.6.1 (EoL April 2022)
-          - net4.6.2
+          - net4.6.2 (EoL Jan 2027)
           - net4.7.2
           - net4.8.0
+          - net4.8.1
           - netcoreapp3.1 (EoL Dec 2022)
           - net6.0 (EoL Nov 2024)
-          - net7.0 (GA Nov 2022)
+          - net7.0 (EoL May 2024)
+          - net8.0 (EoL Nov 2026)
+          - net9.0 (EoL Nov 2026)
+          - net10.0 (EoL Nov 2028)
+          - net11.0 (EoL Nov 2028)
     -->
 
     <SupportedFrameworks_NetCore>net9.0;net8.0;net7.0;net6.0;netcoreapp3.1;</SupportedFrameworks_NetCore>
