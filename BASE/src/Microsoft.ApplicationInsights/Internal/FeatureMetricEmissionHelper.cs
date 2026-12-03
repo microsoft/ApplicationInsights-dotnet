@@ -17,12 +17,12 @@ namespace Microsoft.ApplicationInsights.Internal
 
     internal sealed class FeatureMetricEmissionHelper : IDisposable
     {
-        private static readonly ConcurrentDictionary<string, FeatureMetricEmissionHelper> HelperRegistry = new();
+        private static readonly ConcurrentDictionary<string, FeatureMetricEmissionHelper> HelperRegistry = new ();
 
         private readonly string resourceProvider;
         private readonly string ciKey;
         private readonly string version;
-        private readonly Meter featureMeter = new(StatsbeatConstants.FeatureStatsbeatMeterName, "1.0");
+        private readonly Meter featureMeter = new (StatsbeatConstants.FeatureStatsbeatMeterName, "1.0");
 
         private string os;
 
@@ -76,14 +76,14 @@ namespace Microsoft.ApplicationInsights.Internal
             {
                 return
                     new Measurement<int>(1,
-                        new("rp", this.resourceProvider),
-                        new("attach", "Manual"),
-                        new("cikey", this.ciKey),
-                        new("feature", (ulong)this.observedFeatures),
-                        new("type", 0), // 0 = feature, 1 = instrumentation scopes
-                        new("os", this.os),
-                        new("language", "dotnet"),
-                        new("version", this.version));
+                        new ("rp", this.resourceProvider),
+                        new ("attach", "Manual"),
+                        new ("cikey", this.ciKey),
+                        new ("feature", (ulong)this.observedFeatures),
+                        new ("type", 0), // 0 = feature, 1 = instrumentation scopes
+                        new ("os", this.os),
+                        new ("language", "dotnet"),
+                        new ("version", this.version));
             }
             catch (Exception)
             {
