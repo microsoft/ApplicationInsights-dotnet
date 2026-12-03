@@ -17,12 +17,12 @@ namespace Microsoft.ApplicationInsights.Internal
 
     internal sealed class FeatureMetricEmissionHelper : IDisposable
     {
-        private static readonly ConcurrentDictionary<string, FeatureMetricEmissionHelper> HelperRegistry = new ();
+        private static readonly ConcurrentDictionary<string, FeatureMetricEmissionHelper> HelperRegistry = new();
 
         private readonly string resourceProvider;
         private readonly string ciKey;
         private readonly string version;
-        private readonly Meter featureMeter = new (StatsbeatConstants.FeatureStatsbeatMeterName, "1.0");
+        private readonly Meter featureMeter = new(StatsbeatConstants.FeatureStatsbeatMeterName, "1.0");
 
         private string os;
 
@@ -76,14 +76,14 @@ namespace Microsoft.ApplicationInsights.Internal
             {
                 return
                     new Measurement<int>(1,
-                        new ("rp", this.resourceProvider),
-                        new ("attach", "Manual"),
-                        new ("cikey", this.ciKey),
-                        new ("feature", (ulong)this.observedFeatures),
-                        new ("type", 0), // 0 = feature, 1 = instrumentation scopes
-                        new ("os", this.os),
-                        new ("language", "dotnet"),
-                        new ("version", this.version));
+                        new("rp", this.resourceProvider),
+                        new("attach", "Manual"),
+                        new("cikey", this.ciKey),
+                        new("feature", (ulong)this.observedFeatures),
+                        new("type", 0), // 0 = feature, 1 = instrumentation scopes
+                        new("os", this.os),
+                        new("language", "dotnet"),
+                        new("version", this.version));
             }
             catch (Exception)
             {
@@ -112,7 +112,7 @@ namespace Microsoft.ApplicationInsights.Internal
             return "unknown";
         }
 
-        private static Dictionary<string, object> GetVmMetadata()
+        private static VmMetadataResponse GetVmMetadata()
         {
             try
             {
@@ -123,7 +123,7 @@ namespace Microsoft.ApplicationInsights.Internal
                     {
                         httpClient.DefaultRequestHeaders.Add("Metadata", "True");
                         var responseString = httpClient.GetStringAsync(new Uri(StatsbeatConstants.AMSUrl));
-                        return JsonSerializer.Deserialize<Dictionary<string, object>>(responseString.Result);
+                        return JsonSerializer.Deserialize<VmMetadataResponse>(responseString.Result);
                     }
                 }
             }
@@ -164,24 +164,15 @@ namespace Microsoft.ApplicationInsights.Internal
 
             if (vmMetadata != null)
             {
-                if (vmMetadata.TryGetValue("osType", out var osType) && osType is string)
-                {
-                    // osType takes precedence over the platform-observed OS.
 #pragma warning disable CA1308 // Normalize strings to uppercase
-                    this.os = (osType as string).ToLowerInvariant();
+                this.os = vmMetadata.osType?.ToLowerInvariant() ?? "unknown";
 #pragma warning restore CA1308 // Normalize strings to uppercase
-                }
-                else
-                {
-                    // this code reproduces a logic error in the exporter where if the osType is not available, 
-                    // we overwrite a good platform-observed OS. This is maintained to ensure a match with the exporter's data.
-                    this.os = "unknown";
-                }
-
                 return "vm";
             }
-
-            return "unknown";
+            else
+            {
+                return "unknown";
+            }
         }
     }
 }
