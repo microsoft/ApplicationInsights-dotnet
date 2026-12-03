@@ -28,10 +28,10 @@ namespace Microsoft.ApplicationInsights.Internal
 
         private StatsbeatFeatures observedFeatures = StatsbeatFeatures.None;
 
-        private FeatureMetricEmissionHelper(string ciKey, string version)
+        internal FeatureMetricEmissionHelper(string ciKey, string version, string resourceProvider = null)
         {
             this.os = GetOs();
-            this.resourceProvider = this.GetResourceProvider();
+            this.resourceProvider = resourceProvider ?? this.GetResourceProvider();
             this.ciKey = ciKey;
             this.version = version;
 
