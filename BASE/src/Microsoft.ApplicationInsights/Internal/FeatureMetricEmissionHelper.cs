@@ -165,7 +165,7 @@ namespace Microsoft.ApplicationInsights.Internal
             if (vmMetadata != null)
             {
 #pragma warning disable CA1308 // Normalize strings to uppercase
-                this.os = vmMetadata.osType?.ToLowerInvariant() ?? "unknown";
+                this.os = vmMetadata.osType?.ToLowerInvariant() ?? this.os;
 #pragma warning restore CA1308 // Normalize strings to uppercase
                 return "vm";
             }
