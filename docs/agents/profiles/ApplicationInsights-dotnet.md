@@ -23,7 +23,7 @@ path_scope:
                .github/skills/**, docs/design.md, docs/meta-design.md]   # retrospective or explicit request, after an approver approves the exact change
 toolchain: [".NET SDK 11.0.100 (required: projects target net11.0)", ".NET runtimes 8/9/10/11", ".NET Framework 4.6.2+ (Windows)"]
 commands:
-  restore: dotnet restore ./Everything.Windows.slnf          # Linux: ./Everything.Linux.slnf
+  restore: dotnet restore ./Everything.Windows.slnf          # Windows only; Linux is not a gate platform yet (CI covers Linux)
   build: dotnet build ./Everything.Windows.slnf --configuration Release --no-restore
   test_unit: "dotnet test <unit test project> --framework <tfm> --configuration Release --no-build   # see .github/copilot-instructions.md, test:quick"
   test_full: "dotnet test ./Everything.Windows.slnf --framework <net8.0|net9.0|net10.0|net462> --configuration Release --no-build   # one framework at a time"
@@ -61,7 +61,7 @@ Proposed tier: **Tier 1, full loop.** The Azure Monitor .NET team owns the repo 
 |---|---|---|
 | Read code and issues | Yes | |
 | Triage recommendation (board only) | Yes | Shadow mode first (go-live gate). |
-| Public triage comment or label | After the gate | R-SEC's exact message is the only public action allowed in shadow mode. R-SEC and R8b-x are otherwise human-only permanently. |
+| Public triage comment or label | After the gate | None in shadow mode, including R-SEC: an approver posts the R-SEC message. R-SEC and R8b-x stay human-only permanently. |
 | Open PRs (coder agent) | Yes | From `wi/<id>` branches (worktree workflow), path-scoped (§3), with `Fixes #N`, the PR template, and a CHANGELOG line. An approver approves the first push of each work item. PRs open as drafts; an approver marks them ready. |
 | Review comments (verifier agents) | Yes | Two verifiers on different model families; flag blocking issues only. |
 | Push to the default branch | **Never** | Ruleset: PR required, no force-push, no deletion. |
@@ -96,7 +96,7 @@ Proposed tier: **Tier 1, full loop.** The Azure Monitor .NET team owns the repo 
 | Tests, net462 | same with `--framework net462` | ✅ | 51 s | 437 / 438 | Same failure as net10.0. |
 | Tests, net11.0 | same with `--framework net11.0` | ✅ | 78 s | 9 failures: the same 1, plus 7 in `IntegrationTests.Tests` (HTTP 500 in the test web app) and 1 in `WorkerIntegrationTests` | net11.0 is **not** a required check. CI passed only after retry. |
 | Tests, net472 / net480 / net481 | same with `--framework net481` | ✅ | 1–7 s | **0 tests run** | See the gotchas. |
-| Linux path | The *Linux (unverified)* table in `.github/copilot-instructions.md`: `Everything.Linux.slnf` plus `build:quick` for the BASE and NLog unit-test projects, `--filter TestCategory!=WindowsOnly`, no `net462` or `Web.Tests` | UNVERIFIED | | | Not yet verified on Linux. |
+| Linux path | Not a supported gate platform yet; CI covers Linux. | Not run | | | The gates are Windows-only for now. |
 
 **Gotchas found while verifying:**
 1. **Three required checks run zero tests.** No test project targets net472, net480, or net481. The test csproj files hard-code `net462;net8.0;…;net11.0`, overriding `.props/Test.props`. So the required checks `build-test-SHIM (windows-latest, net472|net480|net481)` pass without testing anything. See §14.

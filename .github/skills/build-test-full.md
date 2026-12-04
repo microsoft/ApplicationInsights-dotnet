@@ -13,15 +13,8 @@ table is only a hint.
 
 ## The full gate
 
-Run these commands in this order. Resolve each name from the Commands table **for your platform**.
-
-**Windows (verified):** steps 1 to 5 below.
-
-**Linux (unverified; see the Commands table):** `restore`, `build`, `build:quick`, `test:quick`,
-then steps 3 to 5 below with the Linux values. `test:full` on Linux runs `net8.0`, `net9.0`, and
-`net10.0` only, and `Everything.Linux.slnf` has only the integration-test projects, so `test:quick`
-is the Linux run of the unit tests. A Linux run does not verify `net462` or `Web.Tests`: say so in
-the verdict.
+Run these commands in this order on Windows. Resolve each name from the Commands table.
+Linux: not a supported gate platform yet; CI covers Linux.
 
 1. `restore`
 2. `build`
@@ -30,6 +23,10 @@ the verdict.
    `build-and-test-SHIM.yml`).
 4. `rubric:test`: only if the change touches `docs/agents/`.
 5. `test:net11`: **report only**. Give its result, but it does not fail the gate (see below).
+
+**Failing test names.** Each test command writes a `.trx` file under `./TestResults/` (git ignores
+it), and the console prints `Failed <test name>` for each failure. Keep both. Report each failed
+test by name and framework. A result of "N failed" without the test names is a gate failure.
 
 **Recorded decisions:**
 

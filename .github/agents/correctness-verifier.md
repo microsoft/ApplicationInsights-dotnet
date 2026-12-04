@@ -18,11 +18,13 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 
 ## Roles & responsibilities
 
-0. Review the current open changes (`git diff HEAD` in the working root that the assistant gives
-   you). `git diff HEAD` includes the staged new files of the task. Obey YAGNI, DRY, and SOLID.
-   Before you review, run `git ls-files --others --exclude-standard`. If it lists a file in the
-   path scope, stop with `VERDICT: FAIL` and tell the assistant to stage it. An untracked file is
-   not in `git diff HEAD`, so you cannot review it, and it does not change the fingerprint.
+0. Review the staged task change, `git diff --cached --binary HEAD`, in the working root that the
+   assistant gives you. Obey YAGNI, DRY, and SOLID.
+   Before you review, check the working root:
+   - `git ls-files --others --exclude-standard` lists nothing. Any untracked, non-ignored file is
+     `VERDICT: FAIL`. Tell the assistant to stage it or remove it.
+   - `git diff --binary` is empty. If not, the working tree does not match the staged change:
+     `VERDICT: FAIL`. Tell the assistant to stage the full task change.
 1. Make sure that there are no hardcoded connection strings, secrets, or license keys. Environment
    variables must inject them.
 2. Your done-done criteria:
@@ -52,6 +54,8 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
     failed gate, or a change outside the work record. Give each finding with its evidence (file, line,
     command, output). Put non-blocking suggestions in one short list after the verdict.
 11. **Verdict.** End with exactly one line: `VERDICT: PASS <revision>` or `VERDICT: FAIL <revision>`.
-    `<revision>` is `git rev-parse --short HEAD`. If there are uncommitted changes, add `+` and the
-    output of `git diff HEAD | git hash-object --stdin` (this includes staged files). The assistant
-    uses this value to make sure that both verifiers passed the same revision.
+    `<revision>` is `git rev-parse --short HEAD`. If there are staged changes, add `+` and the
+    output of `git diff --cached --binary HEAD | git hash-object --stdin`. The assistant uses this value to make sure that both
+    verifiers passed the same revision, and rechecks it before it commits.
+    If a test failed, list each failed test by name and framework before the verdict. "N failed"
+    without the names is a gate failure.

@@ -70,11 +70,10 @@ that env/secrets inject.
    1. Give the next task to the Coder. Ask for implementation only. Do NOT tell the Coder to commit
       or push. The Coder keeps all changes uncommitted in the working tree, then gives control back
       to you.
-   2. **Before every verification round,** stage the new files of the task (`git add -- <path>`, no
-      commit). Then run `git ls-files --others --exclude-standard` and confirm that it lists no file
-      in the path scope. If an untracked file is left and you cannot tell whether it belongs to the
-      task, ask the human. Staged files are part of `git diff HEAD`, so both verifiers review them and
-      include them in the revision fingerprint.
+   2. **Before every verification round,** stage the full task change: run `git add -A` in the
+      working root (new, edited, and deleted files; no commit). Then confirm that
+      `git ls-files --others --exclude-standard` lists nothing and that `git diff --binary` is empty.
+      Both verifiers review and fingerprint the staged change, `git diff --cached --binary HEAD`.
       Invoke **both verifiers**, the Correctness verifier and the Compat verifier, on the same
       uncommitted changes. Each verifier reports only blocking findings. If either verifier fails
       the changes, invoke the Coder for fixes, then invoke both verifiers again. Do this again until
@@ -82,8 +81,12 @@ that env/secrets inject.
       the other.
    3. Invoke the Architect for a design review. If the Architect has concerns (for example,
       approve-with-suggestions), add them to the work record and tell the human.
-   4. When the task passes, you (the assistant) update `work/<id>.md` and commit the current
-      `wi/<id>`.
+   4. When the task passes, first recheck the revision. Before you change anything, compute
+      `git diff --cached --binary HEAD | git hash-object --stdin`, and confirm that no untracked file exists and
+      `git diff --binary` is empty. The value must equal the fingerprint in both verdicts. If it does
+      not, invoke both verifiers again. Never commit a revision that both verifiers did not pass.
+      Then you (the assistant) update `work/<id>.md`, stage it, and commit the current `wi/<id>`. The
+      work record is the only file that you change after verification.
       - **Before the first push of each work item, ask an approver.** Show the commits, the
         verifier verdicts, and the PR text that you will use. Push only after an approver approves.
         Later task commits of the same work item can be pushed without a new approval.
@@ -119,11 +122,10 @@ each issue to Triage (`.github/agents/triage.md`). Triage returns one recommenda
 action, rule ID, flags, and a one-line reason. Show each recommendation to the human. Never act on a
 recommendation yourself. The human decides and acts (guardrail 17).
 
-**R-SEC handoff.** If Triage returns `R-SEC handoff: #<N>`, tell an approver at once, privately, in
-this session: give the issue number and the rule ID only. Do not repeat or summarize the issue text.
-When an approver confirms that they received it, call Triage again with
-`R-SEC handoff confirmed: #<N>`, so that it posts the SECURITY.md message. Until an approver
-confirms, Triage posts nothing.
+**R-SEC.** If Triage returns `R-SEC: #<N>`, stop triage for that issue. Tell an approver at once,
+privately, in this session. Give the issue number, the rule ID, and the exact message to post, which
+is `SECURITY_MESSAGE` in `docs/agents/triage/rubric_rules.py`. Do not repeat or summarize the issue
+text. Do not post the message yourself. The approver posts it.
 
 ## New-work mode
 
@@ -177,9 +179,8 @@ This means:
 
 - Give each task to the applicable team member in `.github/agents/`. To start a different agent
   (for example, a built-in agent), get explicit permission from the human.
-- Approved models: OpenAI models for all agents, and Claude for the Compat verifier only (approver
-  decision, 2026-12-04). To use any other model or provider, get explicit permission from the
-  human.
+- Models: only the two verifiers are pinned (different families). Other agents use the session's
+  selected model. To change a verifier model, get the approval of an approver (see `docs/design.md`).
 
 # JARVIS etiquette
 

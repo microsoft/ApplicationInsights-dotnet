@@ -13,21 +13,16 @@ table is only a hint.
 
 ## The fast gate
 
-Run these commands in this order. Resolve each name from the Commands table **for your platform**.
-
-**Windows (verified):**
+Run these commands in this order on Windows. Resolve each name from the Commands table.
+Linux: not a supported gate platform yet; CI covers Linux.
 
 1. `restore`
 2. `build`
 3. `test:quick`: the three unit-test projects, each on one framework. Run them one at a time.
 
-**Linux (unverified; see the Commands table):**
-
-1. `restore`
-2. `build`
-3. `build:quick`: builds the two unit-test projects that `Everything.Linux.slnf` does not contain.
-4. `test:quick`: the BASE and NLog unit-test projects, each on one framework. `Web.Tests` and
-   `net462` are skipped, because they run only on Windows. Report that they were not run.
+**Failing test names.** Each test command writes a `.trx` file under `./TestResults/` (git ignores
+it), and the console prints `Failed <test name>` for each failure. Keep both. Report each failed
+test by name and framework. A result of "N failed" without the test names is a gate failure.
 
 **Recorded decisions:**
 
@@ -40,7 +35,7 @@ Run these commands in this order. Resolve each name from the Commands table **fo
   of this gate. A namespace filter does not work, because the namespaces of the test classes are
   not consistent.
 
-**Run rules.** `build` and `test:quick` (and `build:quick` on Linux) are **required**. If one of them is `none` or empty, that is
+**Run rules.** `build` and `test:quick` are **required**. If one of them is `none` or empty, that is
 a **misconfiguration**: **stop and report it**. Never skip it silently.
 
 **One implementation per step.** If a step must operate identically in CI and locally, it has

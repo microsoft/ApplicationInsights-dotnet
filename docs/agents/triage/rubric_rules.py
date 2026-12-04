@@ -33,8 +33,8 @@ TRACKER = "route to tracker agent"
 WAITING_ON_APPROVER = "waiting on approver"
 HUMAN_ONLY = {"R-SEC", "R8b-x"}  # beyond the steps listed in the rubric, never automated, even after go-live graduation
 R7_CLOSE_AFTER_DAYS = 14
-# R-SEC: the agent first notifies an approver privately; only after that handoff succeeds does it post exactly this
-# text (nothing else). Then it stops.
+# R-SEC: the agent takes no public action. It returns the issue number and rule ID to the assistant, which shows an
+# approver this exact text to post (nothing else).
 SECURITY_MESSAGE = ("Thanks for reporting this. To protect users, please don't share further details here. "
                     "Report suspected security vulnerabilities privately as described in "
                     "[SECURITY.md](https://github.com/microsoft/ApplicationInsights-dotnet/blob/main/SECURITY.md) (MSRC). "
@@ -55,10 +55,10 @@ def era(r):
 
 
 # (id, title, action, tags, predicate). Tags: judgment | agent-suitable | post-redirect | private | flag-approver | human-only |
-# post-security-message | no-close-without-fix-or-approver
+# approver-posts-security-message | no-close-without-fix-or-approver
 RULES = [
     ("R-SEC", "Suspected vulnerability in the SDK's own code", ESCALATE,
-     ("judgment", "private", "human-only", "post-security-message"),
+     ("judgment", "private", "human-only", "approver-posts-security-message"),
      lambda r: f(r, "j_sdk_vuln") == YES),
     ("R-BOT-x", "Compliance exception / attestation / suppression request without a fix", WAITING_ON_APPROVER,
      ("flag-approver", "no-close-without-fix-or-approver"),
@@ -118,7 +118,7 @@ def evaluate(r, rules=None):
             if rid not in NO_LINK_RELATED and f(r, "j_related") == YES:
                 flags.add("link-related")
             # Every 2.x issue in the 3.x era carries the redirect message, whichever rule fires -- except R-SEC,
-            # which must post only the SECURITY.md message.
+            # whose only message is the SECURITY.md text that an approver posts.
             if r["sdk_line"] == "2.x" and era(r) == "3x" and rid != "R-SEC":
                 flags.add("post-redirect")
             if r["sdk_line"] == "3.x" and int(r.get("demand") or 0) >= 20 and rid not in ("R-SEC", "R-BOT-x", "R-BOT", "R0", "R-EMPTY"):
@@ -173,7 +173,7 @@ def evaluate_issue(row):
     row.setdefault("demand", "0")
     rid, action, flags = evaluate(row)
     return dict(rule=rid, action=action, flags=sorted(flags), era=era(row),
-                security_message=SECURITY_MESSAGE if "post-security-message" in flags else None)
+                security_message=SECURITY_MESSAGE if "approver-posts-security-message" in flags else None)
 
 
 if __name__ == "__main__":

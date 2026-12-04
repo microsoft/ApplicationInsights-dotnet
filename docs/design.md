@@ -115,9 +115,7 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
     `.github/agents/correctness-verifier.md` and `.github/agents/compat-verifier.md`. Preflight
     gate 6 checks them.
   - JARVIS, Architect, Coder, Tracker, and Triage have no pinned model. They use the model that is
-    selected for the session.
-  - Approved models: OpenAI models for all agents, and Claude for the Compat verifier only. Any other
-    model or provider needs the explicit approval of the human.
+    selected for the session. A change of a verifier model needs an approver.
 - **Verifiers:** the Correctness verifier and the Compat verifier (compatibility and risk) must both
   pass the same revision. Each reports only blocking findings. An approver's overrules of a
   verifier are recorded in the work record.
@@ -125,7 +123,7 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
   assistant opens each PR as a **draft**. Only an approver marks a PR ready for review.
 - **Approvers:** rajkumar-rangaraj, harsimar, mattsains-msft. Only an approver can approve the first
   push of a work item, mark a PR ready for review, merge, graduate triage from shadow mode, change
-  the known flaky tests list, or do the follow-up of R-SEC, R8b-x, and R-BOT-x. The historical
+  the known flaky tests list, post the R-SEC message, or do the follow-up of R-SEC, R8b-x, and R-BOT-x. The historical
   maintainer list in section *Triage* gives no approval rights.
 - **No user-scoped skills:** this project installs no skills in `~/.copilot/skills/` (approver
   decision, 2026-12-04). Preflight gate 3 blocks `sync-repo` and `coding-loop`.

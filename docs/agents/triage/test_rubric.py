@@ -29,20 +29,27 @@ def check(r, rule, action, flags=(), absent=()):
 # --- R-SEC (evaluated first, human-only) ---------------------------------------------------------------------
 def test_rsec_basic_3x():
     check(issue(j_sdk_vuln="yes", has_repro="yes"), "R-SEC", rr.ESCALATE,
-          flags=("private", "human-only", "post-security-message"))
+          flags=("private", "human-only", "approver-posts-security-message"))
 
 
-def test_rsec_posts_exact_security_message_and_nothing_else():
-    # Fix 1 (v3.1): after the private handoff to an approver succeeds, the agent posts exactly this text and stops.
+def test_rsec_message_for_approver_is_exact_and_alone():
+    # The agent posts nothing; the assistant shows an approver exactly this text to post.
     assert rr.SECURITY_MESSAGE == (
         "Thanks for reporting this. To protect users, please don't share further details here. "
         "Report suspected security vulnerabilities privately as described in "
         "[SECURITY.md](https://github.com/microsoft/ApplicationInsights-dotnet/blob/main/SECURITY.md) (MSRC). "
         "A maintainer has been notified.")
     _, _, fl = rr.evaluate(issue(j_sdk_vuln="yes", sdk_line="2.x", j_related="yes", demand="40"))
-    assert "post-security-message" in fl
+    assert "approver-posts-security-message" in fl
     for other_text in ("post-redirect", "link-related", "dem>=20", "agent-suitable"):
         assert other_text not in fl, f"R-SEC must not add {other_text}"
+
+
+def test_rsec_agent_takes_no_public_action():
+    # Shadow mode: no flag on an R-SEC result tells the agent to post anything; an approver posts the message.
+    _, _, fl = rr.evaluate(issue(j_sdk_vuln="yes", sdk_line="2.x", j_related="yes", demand="40"))
+    assert not any(x.startswith("post-") for x in fl), fl
+    assert "post-security-message" not in {t for r in rr.RULES for t in r[3]}
 
 
 def test_rsec_beats_maintainer_and_security_type():

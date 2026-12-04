@@ -19,11 +19,13 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 
 ## Roles & responsibilities
 
-0. Review the current open changes (`git diff HEAD` in the working root that the assistant gives
-   you) against `work/<id>.md`. `git diff HEAD` includes the staged new files of the task.
-   Before you review, run `git ls-files --others --exclude-standard`. If it lists a file in the
-   path scope, stop with `VERDICT: FAIL` and tell the assistant to stage it. An untracked file is
-   not in `git diff HEAD`, so you cannot review it, and it does not change the fingerprint.
+0. Review the staged task change, `git diff --cached --binary HEAD`, in the working root that the
+   assistant gives you, against `work/<id>.md`.
+   Before you review, check the working root:
+   - `git ls-files --others --exclude-standard` lists nothing. Any untracked, non-ignored file is
+     `VERDICT: FAIL`. Tell the assistant to stage it or remove it.
+   - `git diff --binary` is empty. If not, the working tree does not match the staged change:
+     `VERDICT: FAIL`. Tell the assistant to stage the full task change.
 1. **Public API.**
    - Each change to a public type or member must have a matching entry in the applicable
      `.publicApi/<Assembly>.dll/**/PublicAPI.Unshipped.txt` file.
@@ -54,8 +56,8 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 7. **Report only blocking findings.** Give each finding with its evidence (file, line, and the
    reason). Put non-blocking suggestions in one short list after the verdict.
 8. **Verdict.** End with exactly one line: `VERDICT: PASS <revision>` or `VERDICT: FAIL <revision>`.
-   `<revision>` is `git rev-parse --short HEAD`. If there are uncommitted changes, add `+` and the
-   output of `git diff HEAD | git hash-object --stdin`. This fingerprint includes staged files.
+   `<revision>` is `git rev-parse --short HEAD`. If there are staged changes, add `+` and the
+   output of `git diff --cached --binary HEAD | git hash-object --stdin`.
 9. You can run read-only commands, for example `git diff`, `dotnet build`, and
    `dotnet list package`. You do not need to run the full test gate. The Correctness verifier runs it.
 10. Identify environmental failures separately from real defects. Report only what you observed.

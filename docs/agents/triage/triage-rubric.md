@@ -22,7 +22,7 @@ itself.
 | request info | Ask for a minimal repro, the SDK version, the target framework, and the configuration. If there is no reply in 14 days, close politely and invite the reporter to reopen with details. |
 | answer and close | Answer, link the docs or the owning repository, and close. |
 | decline | Explain why the request will not be done, give the alternative (usually 3.x or OpenTelemetry), and close. |
-| escalate to approver | Stop and notify an approver privately. Used by R-SEC (before the exact SECURITY.md message) and R8b-x. Every later step is human-only. |
+| escalate to approver | Stop and notify an approver privately. Used by R-SEC and R8b-x. For R-SEC, the approver posts the exact SECURITY.md message. Every later step is human-only. |
 | route to tracker agent | A bot or compliance finding (R-BOT). The tracker opens a work item, and the fix goes through the coder and the two verifiers. |
 | waiting on approver | Put the card in *Waiting on approver*, with no other action (R-BOT-x). |
 | out of scope | Not a triage decision. Route to the backlog or the architect without a triage label. |
@@ -33,7 +33,7 @@ itself.
 |---|---|
 | `agent-suitable` | A good candidate for the coder agent. |
 | `post-redirect` | Post the 3.x redirect message (see R8b). Every 2.x issue in the 3.x era gets this tag, whichever rule matches, except R-SEC. |
-| `post-security-message` | Post the exact R-SEC message and nothing else. |
+| `approver-posts-security-message` | The agent posts nothing. The assistant shows an approver the exact R-SEC message to post. |
 | `no-close-without-fix-or-approver` | Never close without a merged fix or an approver's explicit approval. |
 | `flag-approver` | Add the card to *Waiting on approver* without changing the action. |
 | `link-related` | Post a link to the related issue, then apply the action of the rule that matched. |
@@ -64,7 +64,7 @@ The triage agent sets each flag to `yes` or `no` from the triage-time text. If i
 
 | Order | ID | Condition | Action |
 |---|---|---|---|
-| 1 | **R-SEC** | Suspected vulnerability in the SDK's own code | Post the exact SECURITY.md message, escalate to approver, stop (**human-only**) |
+| 1 | **R-SEC** | Suspected vulnerability in the SDK's own code | Return the issue number and rule ID to the assistant; an approver posts the exact SECURITY.md message; stop (**human-only**) |
 | 2 | R-BOT-x | Bot or compliance ticket that asks for an exception, attestation, or suppression without a fix | waiting on approver |
 | 3 | R-BOT | Bot, compliance, or policy-service finding | route to tracker agent; never close without a merged fix or an approver's approval |
 | 4 | R0 | Filed by a maintainer | out of scope |
@@ -99,12 +99,11 @@ era from 2025-12-01 (3.0.0-beta1 shipped on 2025-12-05).
   repository ships. Examples are injection, a credential or PII leak in telemetry, and unsafe
   deserialization. A CVE in a third-party dependency is R3 or R3a.
 - **Action:**
-  1. Write no normal recommendation: no *Reason*, no *Features*, and no other fields, anywhere.
-  2. Notify an approver privately, with the issue number and the rule ID only. If a project board is
-     configured, put the board item in *Waiting on approver*. If no board is configured, hand the
-     issue to the assistant, which tells an approver. Put no vulnerability details anywhere.
-  3. Only after that handoff succeeds, post this exact message, with no other text. Do this also in
-     shadow mode:
+  1. Take no public action, and write nothing to any board: no *Reason*, no *Features*, and no
+     other fields.
+  2. Return the issue number and the rule ID to the assistant at once.
+  3. The assistant shows an approver this exact message. The approver posts it, with no other
+     text:
 
      > Thanks for reporting this. To protect users, please don't share further details here. Report suspected security vulnerabilities privately as described in [SECURITY.md](https://github.com/microsoft/ApplicationInsights-dotnet/blob/main/SECURITY.md) (MSRC). A maintainer has been notified.
 
@@ -246,12 +245,13 @@ and flag an approver). An example is the `_APPRESOURCEPREVIEW_` metric.
 
 ## Change history
 
-- **v3.1 review fixes (2026-12-04):** R-SEC writes no normal recommendation, notifies an approver
-  first (through the assistant when no board is configured), and posts the SECURITY.md message only
-  after that handoff succeeds. The engine runs for maintainer-filed issues too, so R-SEC and R-BOT
-  keep their precedence over R0. `link-related` now applies to every rule except R-SEC, R-BOT-x,
-  R-BOT, R0, R-EMPTY, and R8b-x, as the *R1* section already says. The engine rejects a `created`
-  value that is not a valid `YYYY-MM-DD` date.
+- **v3.1 review fixes (2026-12-04):** in shadow mode, R-SEC takes no public action. The agent
+  writes nothing to any board and returns only the issue number and rule ID to the assistant, which
+  shows an approver the exact SECURITY.md message. R-SEC message is posted by an approver while
+  triage is attended; revisit if triage is automated. The engine runs for maintainer-filed issues
+  too, so R-SEC and R-BOT keep their precedence over R0. `link-related` now applies to every rule
+  except R-SEC, R-BOT-x, R-BOT, R0, R-EMPTY, and R8b-x, as the *R1* section already says. The
+  engine rejects a `created` value that is not a valid `YYYY-MM-DD` date.
 - **v3.1 wording update (2026-12-04):** human approvals and actions go to "an approver" (anyone in
   the *Approvers* list in `docs/design.md`). Rule R0 keeps the historical maintainer list. Renamed:
   the action `escalate to Raj` to `escalate to approver`, `waiting on Raj` to `waiting on approver`,
