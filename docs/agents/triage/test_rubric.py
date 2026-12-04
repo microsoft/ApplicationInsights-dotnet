@@ -33,7 +33,7 @@ def test_rsec_basic_3x():
 
 
 def test_rsec_posts_exact_security_message_and_nothing_else():
-    # Fix 1 (v3.1): the agent posts exactly this text, then notifies an approver privately and stops.
+    # Fix 1 (v3.1): after the private handoff to an approver succeeds, the agent posts exactly this text and stops.
     assert rr.SECURITY_MESSAGE == (
         "Thanks for reporting this. To protect users, please don't share further details here. "
         "Report suspected security vulnerabilities privately as described in "
@@ -178,6 +178,36 @@ def test_r1_confirmed_duplicate_closes():
     check(issue(j_duplicate="yes", j_related="yes", has_repro="yes"), "R1", "answer and close")
 
 
+def test_link_related_on_docs_issues_regression():
+    # Review fix: a related docs issue kept no link because link-related used a short whitelist of rules.
+    check(issue(type="docs", severity="none", j_related="yes"), "R11", "fix later", flags=("link-related", "agent-suitable"))
+    check(issue(type="docs", sdk_line="unknown", severity="none", j_related="yes"), "R12", "fix later",
+          flags=("link-related",))
+    check(issue(type="docs", severity="none"), "R11", "fix later", absent=("link-related",))
+
+
+def test_link_related_on_other_ordinary_rules():
+    check(issue(type="security", severity="security", j_direct_dep_cve="yes", j_related="yes"), "R3a", "fix now",
+          flags=("link-related",))
+    check(issue(type="question", severity="none", j_default_surprise="yes", j_related="yes"), "R4-x", "fix later",
+          flags=("link-related",))
+    check(issue(sdk_line="2.x", type="feature", severity="none", j_related="yes"), "R8b", "decline",
+          flags=("link-related", "post-redirect"))
+
+
+def test_link_related_never_on_excluded_rules():
+    rel = dict(j_related="yes")
+    check(issue(j_sdk_vuln="yes", **rel), "R-SEC", rr.ESCALATE, absent=("link-related",))
+    check(issue(j_bot_compliance="yes", j_compliance_exception="yes", **rel), "R-BOT-x", rr.WAITING_ON_APPROVER,
+          absent=("link-related",))
+    check(issue(j_bot_compliance="yes", **rel), "R-BOT", rr.TRACKER, absent=("link-related",))
+    check(issue(author_is_maintainer="True", **rel), "R0", "out of scope", absent=("link-related",))
+    check(issue(j_empty_body="yes", type="other", severity="none", **rel), "R-EMPTY", "answer and close",
+          absent=("link-related",))
+    check(issue(sdk_line="2.x", severity="crash-or-exception", scope="broad-default", has_repro="yes", **rel),
+          "R8b-x", rr.ESCALATE, absent=("link-related",))
+
+
 def test_r3a_direct_dependency_cve_fix_now():
     check(issue(type="security", severity="security", j_direct_dep_cve="yes"), "R3a", "fix now", flags=("flag-approver",))
 
@@ -282,6 +312,29 @@ def test_human_gates_name_an_approver_not_a_person():
         assert not any("raj" in t.lower() for t in tags), f"{rid} tags name a person: {tags}"
     _rid, _act, fl = rr.evaluate(issue(has_repro="yes", demand="25"))
     assert "flag-approver" in fl and not any("raj" in x for x in fl), fl
+
+
+def test_created_must_be_a_canonical_date():
+    # Review fix: era() compares dates as strings, so a malformed date could select the wrong era policy.
+    for bad in (None, "2025-2-01", "2025-02-30", "2025/02/01", "20250201", "2025-02-01T00:00", 20250201):
+        try:
+            rr.evaluate_issue(dict(issue(sdk_line="2.x"), created=bad))
+        except ValueError as e:
+            assert "created" in str(e), e
+            continue
+        raise AssertionError(f"accepted created={bad!r}")
+
+
+def test_created_canonical_date_keeps_its_era():
+    out = rr.evaluate_issue(dict(issue(sdk_line="2.x", type="feature", severity="none"), created="2025-02-01"))
+    assert out["era"] == "2x-2023-2025" and out["rule"] != "R8b", out
+
+
+def test_evaluate_cli_rejects_null_created():
+    import json, subprocess
+    p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "rubric_rules.py"), "evaluate", "-"],
+                       input=json.dumps(dict(issue(), created=None)), capture_output=True, text=True)
+    assert p.returncode != 0 and "created" in p.stderr, (p.returncode, p.stderr[-300:])
 
 
 if __name__ == "__main__":

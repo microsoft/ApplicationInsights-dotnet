@@ -96,7 +96,7 @@ Proposed tier: **Tier 1, full loop.** The Azure Monitor .NET team owns the repo 
 | Tests, net462 | same with `--framework net462` | ✅ | 51 s | 437 / 438 | Same failure as net10.0. |
 | Tests, net11.0 | same with `--framework net11.0` | ✅ | 78 s | 9 failures: the same 1, plus 7 in `IntegrationTests.Tests` (HTTP 500 in the test web app) and 1 in `WorkerIntegrationTests` | net11.0 is **not** a required check. CI passed only after retry. |
 | Tests, net472 / net480 / net481 | same with `--framework net481` | ✅ | 1–7 s | **0 tests run** | See the gotchas. |
-| Linux path | `dotnet test ./Everything.Linux.slnf ... --filter TestCategory!=WindowsOnly` | UNVERIFIED | | | Not yet verified on Linux. |
+| Linux path | The *Linux (unverified)* table in `.github/copilot-instructions.md`: `Everything.Linux.slnf` plus `build:quick` for the BASE and NLog unit-test projects, `--filter TestCategory!=WindowsOnly`, no `net462` or `Web.Tests` | UNVERIFIED | | | Not yet verified on Linux. |
 
 **Gotchas found while verifying:**
 1. **Three required checks run zero tests.** No test project targets net472, net480, or net481. The test csproj files hard-code `net462;net8.0;…;net11.0`, overriding `.props/Test.props`. So the required checks `build-test-SHIM (windows-latest, net472|net480|net481)` pass without testing anything. See §14.

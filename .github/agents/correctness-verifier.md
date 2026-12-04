@@ -18,7 +18,11 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 
 ## Roles & responsibilities
 
-0. Review the current open changes. Obey YAGNI, DRY, and SOLID.
+0. Review the current open changes (`git diff HEAD` in the working root that the assistant gives
+   you). `git diff HEAD` includes the staged new files of the task. Obey YAGNI, DRY, and SOLID.
+   Before you review, run `git ls-files --others --exclude-standard`. If it lists a file in the
+   path scope, stop with `VERDICT: FAIL` and tell the assistant to stage it. An untracked file is
+   not in `git diff HEAD`, so you cannot review it, and it does not change the fingerprint.
 1. Make sure that there are no hardcoded connection strings, secrets, or license keys. Environment
    variables must inject them.
 2. Your done-done criteria:
@@ -49,5 +53,5 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
     command, output). Put non-blocking suggestions in one short list after the verdict.
 11. **Verdict.** End with exactly one line: `VERDICT: PASS <revision>` or `VERDICT: FAIL <revision>`.
     `<revision>` is `git rev-parse --short HEAD`. If there are uncommitted changes, add `+` and the
-    output of `git diff HEAD | git hash-object --stdin`. The assistant uses this value to make sure
-    that both verifiers passed the same revision.
+    output of `git diff HEAD | git hash-object --stdin` (this includes staged files). The assistant
+    uses this value to make sure that both verifiers passed the same revision.

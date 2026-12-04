@@ -13,11 +13,21 @@ table is only a hint.
 
 ## The fast gate
 
-Run these commands in this order. Resolve each name from the Commands table.
+Run these commands in this order. Resolve each name from the Commands table **for your platform**.
+
+**Windows (verified):**
 
 1. `restore`
 2. `build`
 3. `test:quick`: the three unit-test projects, each on one framework. Run them one at a time.
+
+**Linux (unverified; see the Commands table):**
+
+1. `restore`
+2. `build`
+3. `build:quick`: builds the two unit-test projects that `Everything.Linux.slnf` does not contain.
+4. `test:quick`: the BASE and NLog unit-test projects, each on one framework. `Web.Tests` and
+   `net462` are skipped, because they run only on Windows. Report that they were not run.
 
 **Recorded decisions:**
 
@@ -30,7 +40,7 @@ Run these commands in this order. Resolve each name from the Commands table.
   of this gate. A namespace filter does not work, because the namespaces of the test classes are
   not consistent.
 
-**Run rules.** `build` and `test:quick` are **required**. If one of them is `none` or empty, that is
+**Run rules.** `build` and `test:quick` (and `build:quick` on Linux) are **required**. If one of them is `none` or empty, that is
 a **misconfiguration**: **stop and report it**. Never skip it silently.
 
 **One implementation per step.** If a step must operate identically in CI and locally, it has
@@ -46,6 +56,6 @@ of the Correctness verifier (`.github/skills/build-test-full.md`).
 gate. The build has existing compiler warnings in test projects (37 on a clean build on 2026-12-04;
 for example CS8632) that are not errors. Do not add new warnings. The Coder is not done-done until this gate passes.
 
-**Verified** on 2026-12-04 at `05597ac8` (Windows, .NET SDK 11.0.100): `restore` 6 s, `build` 46 s
+**Verified on Windows only** on 2026-12-04 at `05597ac8` (.NET SDK 11.0.100): `restore` 6 s, `build` 46 s
 (0 errors), `test:quick` 65 s (281 + 27 + 131 tests passed). Re-run on 2026-12-04 after the review changes:
 all passed (110 s for the whole fast gate, incremental build).

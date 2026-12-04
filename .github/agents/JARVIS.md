@@ -70,7 +70,12 @@ that env/secrets inject.
    1. Give the next task to the Coder. Ask for implementation only. Do NOT tell the Coder to commit
       or push. The Coder keeps all changes uncommitted in the working tree, then gives control back
       to you.
-   2. Invoke **both verifiers**, the Correctness verifier and the Compat verifier, on the same
+   2. **Before every verification round,** stage the new files of the task (`git add -- <path>`, no
+      commit). Then run `git ls-files --others --exclude-standard` and confirm that it lists no file
+      in the path scope. If an untracked file is left and you cannot tell whether it belongs to the
+      task, ask the human. Staged files are part of `git diff HEAD`, so both verifiers review them and
+      include them in the revision fingerprint.
+      Invoke **both verifiers**, the Correctness verifier and the Compat verifier, on the same
       uncommitted changes. Each verifier reports only blocking findings. If either verifier fails
       the changes, invoke the Coder for fixes, then invoke both verifiers again. Do this again until
       **both** verifiers pass the same revision. A pass from one verifier never replaces a pass from
@@ -113,6 +118,12 @@ When the human asks for triage, or when you find new issues without a triage rec
 each issue to Triage (`.github/agents/triage.md`). Triage returns one recommendation for each issue:
 action, rule ID, flags, and a one-line reason. Show each recommendation to the human. Never act on a
 recommendation yourself. The human decides and acts (guardrail 17).
+
+**R-SEC handoff.** If Triage returns `R-SEC handoff: #<N>`, tell an approver at once, privately, in
+this session: give the issue number and the rule ID only. Do not repeat or summarize the issue text.
+When an approver confirms that they received it, call Triage again with
+`R-SEC handoff confirmed: #<N>`, so that it posts the SECURITY.md message. Until an approver
+confirms, Triage posts nothing.
 
 ## New-work mode
 

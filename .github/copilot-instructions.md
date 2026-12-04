@@ -108,9 +108,11 @@ Never defer them silently.
 
 ## Commands
 
-Run all commands from the working root. On Linux, use `./Everything.Linux.slnf` and add
-`--filter TestCategory!=WindowsOnly` to the test commands. The .NET 11 SDK is necessary (see
-`docs/design.md`).
+Run all commands from the working root. The .NET 11 SDK is necessary (see `docs/design.md`). Use the
+table for your platform. The gate recipes (`.github/skills/build-test.md` and
+`.github/skills/build-test-full.md`) list which commands each gate runs on each platform.
+
+### Windows (verified)
 
 | Command | Gate | Required | Value |
 |---------|------|----------|-------|
@@ -119,6 +121,28 @@ Run all commands from the working root. On Linux, use `./Everything.Linux.slnf` 
 | `test:quick`    | fast          | yes | `dotnet test ./BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/Microsoft.ApplicationInsights.Tests.csproj --framework net10.0 --configuration Release --no-build` ; `dotnet test ./LOGGING/test/NLogTarget.Tests/NLogTarget.Tests.csproj --framework net9.0 --configuration Release --no-build` ; `dotnet test ./WEB/Src/Web/Web.Tests/Web.Tests.csproj --framework net462 --configuration Release --no-build` |
 | `test:full`     | full          | yes | For each `<tfm>` in `net8.0`, `net9.0`, `net10.0`, `net462`, one at a time: `dotnet test ./Everything.Windows.slnf --framework <tfm> --configuration Release --no-build` |
 | `test:net11`    | full (report only) | optional | `dotnet test ./Everything.Windows.slnf --framework net11.0 --configuration Release --no-build` |
+
+### Linux (unverified)
+
+**Unverified:** nobody has run these commands yet. The first agent or person who runs them records
+the date, the commit, and the result here, and then removes this note. `Everything.Linux.slnf` does
+not contain the unit-test projects, so `build:quick` builds them. `net462` and `Web.Tests` (which
+targets only `net462`) run only on Windows. A Linux run does not verify `net462`: say so in the
+verdict, and rely on the Windows CI jobs for it.
+
+| Command | Gate | Required | Value |
+|---------|------|----------|-------|
+| `restore`       | fast + full   | yes | `dotnet restore ./Everything.Linux.slnf` |
+| `build`         | fast + full   | yes | `dotnet build ./Everything.Linux.slnf --configuration Release --no-restore` |
+| `build:quick`   | fast          | yes | `dotnet build ./BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/Microsoft.ApplicationInsights.Tests.csproj --framework net10.0 --configuration Release` ; `dotnet build ./LOGGING/test/NLogTarget.Tests/NLogTarget.Tests.csproj --framework net9.0 --configuration Release` |
+| `test:quick`    | fast          | yes | `dotnet test ./BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/Microsoft.ApplicationInsights.Tests.csproj --framework net10.0 --configuration Release --no-build --filter TestCategory!=WindowsOnly` ; `dotnet test ./LOGGING/test/NLogTarget.Tests/NLogTarget.Tests.csproj --framework net9.0 --configuration Release --no-build --filter TestCategory!=WindowsOnly` |
+| `test:full`     | full          | yes | For each `<tfm>` in `net8.0`, `net9.0`, `net10.0`, one at a time: `dotnet test ./Everything.Linux.slnf --framework <tfm> --configuration Release --no-build --filter TestCategory!=WindowsOnly` |
+| `test:net11`    | full (report only) | optional | `dotnet test ./Everything.Linux.slnf --framework net11.0 --configuration Release --no-build --filter TestCategory!=WindowsOnly` |
+
+### All platforms
+
+| Command | Gate | Required | Value |
+|---------|------|----------|-------|
 | `rubric:test`   | full (only when `docs/agents/` changes) | optional | `python docs/agents/triage/test_rubric.py` |
 | `pr:fixes-check`| tracker       | yes | `gh pr view <pr> --repo microsoft/ApplicationInsights-dotnet --json body,closingIssuesReferences` |
 

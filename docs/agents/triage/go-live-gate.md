@@ -7,14 +7,16 @@ Only an approver (see *Approvers* in `docs/design.md`) changes the mode.
 
 ## Stage 0: shadow mode (current)
 
-1. For each new issue, the agent writes its recommendation **to the GitHub Projects board only**.
+1. For each new issue, the agent writes its recommendation **to the GitHub Projects board only**
+   (while no board is configured, to the assistant only). R-SEC issues get no recommendation fields.
    It sets these fields: *Triage action*, *Rule* (for example `R6`), *Flags* (for example `flag-approver`,
    `link-related`, `agent-suitable`), and *Reason* (one line).
 2. **The agent takes no public action.** It posts no comments and does not label, close, assign, or
    post the redirect message. Every card goes to *Waiting on approver*.
    - **The one exception is R-SEC.** For a suspected vulnerability in the SDK's own code, the agent
-     immediately posts the exact SECURITY.md message, with no other text. A delay could expose
-     users.
+     first notifies an approver privately (on the board, or through the assistant when no board is
+     configured). As soon as that handoff succeeds, it posts the exact SECURITY.md message, with no
+     other text. It does not wait for the approver's decision, because a delay could expose users.
 3. **An approver decides** and takes the action. The card records the decision, and the reason when it
    differs from the recommendation. This record is the override log.
 4. **Agreement** means that the approver's final action is the same as the recommended action.
@@ -35,9 +37,9 @@ The agent can graduate when agreement is **80% or more over 30 live issues**.
 
 These limits stay after graduation, in every mode:
 
-- **R-SEC** (a suspected vulnerability in the SDK's own code). The agent posts the exact
-  SECURITY.md message immediately, with no other text. Then it notifies an approver privately and
-  stops. Every later step belongs to an approver.
+- **R-SEC** (a suspected vulnerability in the SDK's own code). The agent notifies an approver
+  privately. After that handoff succeeds, it posts the exact SECURITY.md message, with no other text,
+  and stops. Every later step belongs to an approver.
 - **R8b-x** (a 2.x crash in a broad default configuration, in the 3.x era). The agent only flags
   the issue to an approver privately.
 - **R-BOT and R-BOT-x** (bot or compliance tickets). The agent never closes a compliance ticket

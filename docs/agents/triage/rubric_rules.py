@@ -25,7 +25,7 @@ test_rubric.py checks the rule order and the behavior of each rule.
 Usage:
   python rubric_rules.py evaluate <features.json | ->   # apply the production rubric to ONE issue
 """
-import json, sys
+import datetime, json, re, sys
 
 YES = "yes"
 ESCALATE = "escalate to approver"
@@ -33,7 +33,8 @@ TRACKER = "route to tracker agent"
 WAITING_ON_APPROVER = "waiting on approver"
 HUMAN_ONLY = {"R-SEC", "R8b-x"}  # beyond the steps listed in the rubric, never automated, even after go-live graduation
 R7_CLOSE_AFTER_DAYS = 14
-# R-SEC: the agent posts exactly this text (nothing else), then notifies an approver privately and stops.
+# R-SEC: the agent first notifies an approver privately; only after that handoff succeeds does it post exactly this
+# text (nothing else). Then it stops.
 SECURITY_MESSAGE = ("Thanks for reporting this. To protect users, please don't share further details here. "
                     "Report suspected security vulnerabilities privately as described in "
                     "[SECURITY.md](https://github.com/microsoft/ApplicationInsights-dotnet/blob/main/SECURITY.md) (MSRC). "
@@ -101,6 +102,8 @@ RULES = [
 ]
 
 WEAKER_THAN_FIX_LATER = {"park", "decline", "request info"}
+# Rules that never get link-related: security, compliance, out-of-scope, empty-body, and human-only outcomes.
+NO_LINK_RELATED = {"R-SEC", "R-BOT-x", "R-BOT", "R0", "R-EMPTY", "R8b-x"}
 
 
 
@@ -112,7 +115,7 @@ def evaluate(r, rules=None):
     for rid, _title, action, tags, pred in (RULES if rules is None else rules):
         if pred(r):
             flags = set(tags)
-            if rid in ("R1", "R2", "R4", "R5", "R6", "R6b", "R7") and f(r, "j_related") == YES:
+            if rid not in NO_LINK_RELATED and f(r, "j_related") == YES:
                 flags.add("link-related")
             # Every 2.x issue in the 3.x era carries the redirect message, whichever rule fires -- except R-SEC,
             # which must post only the SECURITY.md message.
@@ -147,11 +150,23 @@ ALLOWED = dict(
 )
 
 
+def is_canonical_date(v):
+    """True only for a real calendar date written exactly as YYYY-MM-DD (era() compares dates as strings)."""
+    if not isinstance(v, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        return False
+    try:
+        return datetime.date.fromisoformat(v).isoformat() == v
+    except ValueError:
+        return False
+
+
 def evaluate_issue(row):
     """Validate one triage-time feature row and apply the production rubric. Used by the triage agent."""
-    missing = [k for k in REQUIRED_FIELDS if not str(row.get(k, "")).strip()]
+    missing = [k for k in REQUIRED_FIELDS if row.get(k) is None or not str(row.get(k)).strip()]
     bad = [f"{k}={row[k]!r}" for k, allowed in ALLOWED.items() if k in row and str(row[k]) not in allowed]
     bad += [f"{k}={v!r}" for k, v in row.items() if k.startswith("j_") and v not in (YES, "no")]
+    if "created" not in missing and not is_canonical_date(row.get("created")):
+        bad.append(f"created={row.get('created')!r} (must be a valid YYYY-MM-DD date)")
     if missing or bad:
         raise ValueError(f"invalid feature row: missing={missing} bad={bad}")
     row = {k: str(v) for k, v in row.items()}
