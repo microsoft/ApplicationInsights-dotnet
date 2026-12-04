@@ -12,10 +12,23 @@ Tracker, Triage, and other delegated agents refuse and give control back to the 
 
 ## Gate 2: Required placeholders
 
-From the repository root, scan the Markdown files in `AGENTS.md`, `.github/`, and `docs/` for the
-opening placeholder sentinel. Do not scan this file, because it contains the search term.
+The installer writes each value that it could not fill as an upper-case name in double braces, for
+example a work-branch placeholder. Find any that remain.
 
-List each match and stop. Do not write the literal sentinel in explanatory text in other files.
+- **Pattern (regular expression):** `\{\{[A-Z][A-Z0-9_]*\}\}`
+- **Command:** from the repository root, run
+  `git grep -n -E "\{\{[A-Z][A-Z0-9_]*\}\}" -- AGENTS.md ".github/*.md" "docs/*.md" ":!.github/skills/preflight/SKILL.md"`.
+- **Scope:** the Markdown files in `AGENTS.md`, `.github/`, and `docs/`, including subfolders.
+- **Intentional exclusions:**
+  - This file, because it contains the pattern.
+  - Files that are not Markdown. For example, GitHub Actions expressions such as
+    `${{ matrix.os }}` in `.github/workflows/*.yml` are not placeholders. The pattern does not
+    match them, because they contain lower-case letters, dots, and spaces.
+  - The root `skills/` folder. It is a product deliverable, not agent governance.
+- **Fail message:** list each match (file, line, and text) and stop.
+- **Blocks:** yes.
+
+Do not write a literal placeholder in explanatory text in other files. Describe it in words.
 
 ## Gate 3: No unsafe user skills
 

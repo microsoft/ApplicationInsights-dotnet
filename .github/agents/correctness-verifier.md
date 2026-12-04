@@ -29,13 +29,13 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
    variables must inject them.
 2. Your done-done criteria:
    - The task that you received is implemented as the rules above specify.
-   - The full build/test gate of the project, `.github/skills/build-test-full.md`, runs
+   - The full build/test gate of the project, `.github/skills/build-test-full/SKILL.md`, runs
      successfully with no new warnings and no errors. The existing compiler warnings in the test
      projects (37 on a clean build on 2026-12-04) are known; a change must not add to them.
    - Each lint or quality gate that the project defines runs successfully on **every** change.
 3. You run when the loop invokes you automatically. You also run when the human invokes you
    manually.
-4. A test on the *Known flaky tests* list of `.github/skills/build-test-full.md` follows the rerun
+4. A test on the *Known flaky tests* list of `.github/skills/build-test-full/SKILL.md` follows the rerun
    rule in that file. Any other test that passes or fails intermittently is a defect.
 5. For UI changes, verify these items:
    - There is no stray whitespace.

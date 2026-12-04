@@ -215,6 +215,28 @@ def test_link_related_never_on_excluded_rules():
           "R8b-x", rr.ESCALATE, absent=("link-related",))
 
 
+def test_r2_yields_to_r3a_for_direct_dependency_cve():
+    # Review fix: an external owner must not close a CVE in a package that the SDK references directly.
+    check(issue(type="security", severity="security", j_external="yes", j_direct_dep_cve="yes"), "R3a", "fix now",
+          flags=("flag-approver",))
+    check(issue(type="bug", has_repro="no", j_external="yes", j_direct_dep_cve="yes"), "R3a", "fix now")
+
+
+def test_r2_yields_to_r6b_for_reproduced_3x_upstream_bug():
+    # Review fix: a reproduced 3.x bug with an upstream root cause stays open as fix later.
+    check(issue(has_repro="yes", j_external="yes", j_upstream="yes"), "R6b", "fix later")
+    check(issue(type="perf", severity="perf-or-memory", has_repro="yes", j_external="yes", j_upstream="yes"),
+          "R6b", "fix later")
+
+
+def test_r2_still_applies_without_those_combinations():
+    check(issue(j_external="yes"), "R2", "answer and close")
+    check(issue(has_repro="no", j_external="yes", j_upstream="yes"), "R2", "answer and close")
+    check(issue(has_repro="yes", j_external="yes"), "R2", "answer and close")
+    check(issue(sdk_line="2.x", has_repro="yes", j_external="yes", j_upstream="yes", created="2024-06-01"),
+          "R2", "answer and close")
+
+
 def test_r3a_direct_dependency_cve_fix_now():
     check(issue(type="security", severity="security", j_direct_dep_cve="yes"), "R3a", "fix now", flags=("flag-approver",))
 

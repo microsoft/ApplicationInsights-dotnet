@@ -43,9 +43,9 @@ exactly one implementation: a script that both call. Never put one version in th
 different version here.
 
 **Unit-only.** Test categories follow
-[`docs/meta-design.md#writing-tests`](../../docs/meta-design.md#writing-tests). The fast gate
+[`docs/meta-design.md#writing-tests`](../../../docs/meta-design.md#writing-tests). The fast gate
 intentionally does **not** run integration tests or the other frameworks. Those are in the full gate
-of the Correctness verifier (`.github/skills/build-test-full.md`).
+of the Correctness verifier (`.github/skills/build-test-full/SKILL.md`).
 
 **Zero tolerance.** Each warning that the build reports as an error, and each test failure, fails the
 gate. The build has existing compiler warnings in test projects (37 on a clean build on 2026-12-04;

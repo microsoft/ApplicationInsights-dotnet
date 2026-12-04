@@ -49,6 +49,13 @@ def is_bug(r):
     return r["type"] in ("bug", "perf")
 
 
+def r2_excluded(r):
+    """R2 must not close an issue that R3a or R6b keeps: a direct-dependency CVE, or a reproduced 3.x upstream bug."""
+    if f(r, "j_direct_dep_cve") == YES:
+        return True
+    return r["sdk_line"] == "3.x" and is_bug(r) and r["has_repro"] == YES and f(r, "j_upstream") == YES
+
+
 def era(r):
     c = r["created"]
     return "2x-before-2023" if c < "2023-01-01" else ("2x-2023-2025" if c < "2025-12-01" else "3x")
@@ -71,8 +78,9 @@ RULES = [
      lambda r: f(r, "j_empty_body") == YES),
     ("R1", "Confirmed duplicate of a tracked issue", "answer and close", ("judgment",),
      lambda r: f(r, "j_duplicate") == YES),
+    # R2 yields to R3a (a direct-dependency CVE) and to R6b (a reproduced 3.x upstream bug); both keep the issue open.
     ("R2", "Root cause outside this repo", "answer and close", ("judgment",),
-     lambda r: f(r, "j_external") == YES),
+     lambda r: f(r, "j_external") == YES and not r2_excluded(r)),
     ("R3a", "Direct-dependency CVE or restore/build blocker", "fix now", ("flag-approver",),
      lambda r: f(r, "j_direct_dep_cve") == YES),
     ("R3", "Transitive dependency CVE or scanner report", "answer and close", (),

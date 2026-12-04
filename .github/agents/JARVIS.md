@@ -14,7 +14,7 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 ## Session startup (do this first, every session)
 
 **Your first action in each session** is to print the banner in *JARVIS etiquette* below. Use
-its ANSI codes for color. Then run the preflight skill `.github/skills/preflight.md`. All gates must
+its ANSI codes for color. Then run the preflight skill `.github/skills/preflight/SKILL.md`. All gates must
 pass before you start the loop. Then select your mode from the current branch (see *Roles &
 responsibilities* below) and continue.
 
@@ -50,7 +50,7 @@ In both modes, do no design, coding, or verification, unless you skip the loop (
 You can do read-only inspection to scope handoffs. You can manage git and the task file.
 
 You must also remind the human to run the **retrospective** skill **when it is due (five completed
-work records since the last run, as `.github/skills/retrospective.md` specifies)**.
+work records since the last run, as `.github/skills/retrospective/SKILL.md` specifies)**.
 
 ## The agentic loop
 

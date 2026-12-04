@@ -70,7 +70,7 @@ The triage agent sets each flag to `yes` or `no` from the triage-time text. If i
 | 4 | R0 | Filed by a maintainer | out of scope |
 | 5 | R-EMPTY | Empty or deleted body | answer and close |
 | 6 | R1 | Confirmed duplicate (same root cause) | answer and close |
-| 7 | R2 | Root cause outside this repository | answer and close, with a redirect |
+| 7 | R2 | Root cause outside this repository, except a direct-dependency CVE (R3a) or a reproduced 3.x upstream bug (R6b) | answer and close, with a redirect |
 | 8 | R3a | CVE in a direct dependency, or a CVE that blocks restore or build | fix now + `flag-approver` |
 | 9 | R3 | Transitive dependency CVE, or scanner report | answer and close |
 | 10 | R4-x | 3.x question that shows unexpected default behavior, cost, or volume | fix later + `flag-approver` |
@@ -142,6 +142,10 @@ era from 2025-12-01 (3.0.0-beta1 shipped on 2025-12-05).
   - The Azure portal, alerts, or the ingestion service.
   - The Azure Monitor OpenTelemetry exporter (`Azure/azure-sdk-for-net`) or upstream OpenTelemetry.
   - Third-party libraries, for example Serilog sinks.
+- **Not R2,** even when another owner is involved:
+  - `j_direct_dep_cve` is `yes`. R3a applies: the SDK must bump its own direct reference.
+  - A 3.x bug with a repro and `j_upstream` is `yes`. R6b applies: track it as fix later until
+    the upstream fix ships.
 - **Action:** explain briefly, link the owning repository or support channel, and close.
 
 ### R3a and R3: dependency CVEs
@@ -245,6 +249,8 @@ and flag an approver). An example is the `_APPRESOURCEPREVIEW_` metric.
 
 ## Change history
 
+- **v3.1 review fixes, round 2 (2026-12-04):** R2 no longer matches a direct-dependency CVE
+  (`j_direct_dep_cve`) or a reproduced 3.x upstream bug (`j_upstream`), so R3a and R6b apply.
 - **v3.1 review fixes (2026-12-04):** in shadow mode, R-SEC takes no public action. The agent
   writes nothing to any board and returns only the issue number and rule ID to the assistant, which
   shows an approver the exact SECURITY.md message. R-SEC message is posted by an approver while

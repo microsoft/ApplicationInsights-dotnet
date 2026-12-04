@@ -31,7 +31,7 @@ has the full evidence (CI, rulesets, release process) and the authoritative path
   - There is no helper script. Never switch the main checkout to an item branch. The main checkout
     often has unrelated uncommitted work.
 - **Startup and preflight:** the assistant (JARVIS) owns startup. It runs
-  `.github/skills/preflight.md`.
+  `.github/skills/preflight/SKILL.md`.
 
 ## System overview
 
@@ -77,7 +77,7 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
   `net11.0`, so an older SDK fails with NETSDK1045. There is no `global.json`. Windows is necessary
   for `net462`.
 - **Commands and gates:** the Commands table in `.github/copilot-instructions.md`, and the recipes
-  `.github/skills/build-test.md` (fast) and `.github/skills/build-test-full.md` (full).
+  `.github/skills/build-test/SKILL.md` (fast) and `.github/skills/build-test-full/SKILL.md` (full).
 - **Evidence:** a verifier reports each command with its result. The Tracker reads CI per job. Until the CI
   test-reporting fix ([#3267](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3267)) is done (see *Agent workflow status*), the `Test` step of CI shows green even when tests fail; read the `Retry tests` log.
 - **Strong naming:** `.props/_Signing.props` signs all assemblies with `.keys/*.snk`. Never change it.

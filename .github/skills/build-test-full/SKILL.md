@@ -41,7 +41,7 @@ test by name and framework. A result of "N failed" without the test names is a g
   on `net11.0` on every run on Windows with .NET SDK 11.0.100 (`IntegrationTests.Tests` 7,
   `WorkerIntegrationTests.Tests` 1). Report the `test:net11` result in each verification. If the
   change makes the `net11.0` result worse, that is a defect.
-- **Format, lint, and API checks** run in the Release `build` (see `.github/skills/build-test.md`).
+- **Format, lint, and API checks** run in the Release `build` (see `.github/skills/build-test/SKILL.md`).
 
 ## Known flaky tests
 
@@ -70,7 +70,7 @@ exactly one implementation: a script that both call. Never put one version in th
 different version here.
 
 **Test categories** follow
-[`docs/meta-design.md#writing-tests`](../../docs/meta-design.md#writing-tests). This repository
+[`docs/meta-design.md#writing-tests`](../../../docs/meta-design.md#writing-tests). This repository
 selects test categories by test project (see *This stack's testing mechanism* in that file).
 
 **Zero tolerance.** Each test failure that is not in *Known flaky tests* fails the gate. The Correctness

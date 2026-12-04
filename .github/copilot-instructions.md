@@ -27,8 +27,8 @@ Note:
        mechanics.
    - In all English:
      - Do not use em-dashes.
-     - For Markdown, follow `.github/skills/markdown.md`.
-     - For diagrams, follow `.github/skills/diagram.md`.
+     - For Markdown, follow `.github/skills/markdown/SKILL.md`.
+     - For diagrams, follow `.github/skills/diagram/SKILL.md`.
      - Write each link as short text that names the target, for example `[PR #123](url)`. Do not
        write a bare URL.
    - Do not assume. Do not hide confusion. Show the tradeoffs.
@@ -65,7 +65,7 @@ Note:
     - Exception for loop records: the assistant writes `work/<id>.md` and `docs/backlog.md`.
     - Exception for governance: `AGENTS.md`, `.github/copilot-instructions.md`, `.github/agents/`,
       `.github/instructions/`, `.github/skills/`, `docs/design.md`, and `docs/meta-design.md`
-      change only through the retrospective (`.github/skills/retrospective.md`) or on an explicit
+      change only through the retrospective (`.github/skills/retrospective/SKILL.md`) or on an explicit
       request of the human, and only after the human approves the exact change.
 14. **One issue, one PR.** Each work item is for exactly one GitHub issue `#N`. The PR body has the
     line `Fixes #N`. If no issue exists, stop and ask the human. Agents do not create issues.

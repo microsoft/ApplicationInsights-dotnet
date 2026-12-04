@@ -1,3 +1,8 @@
+---
+name: diagram
+description: Diagram rules for this repository. When to add a data-flow or control-flow diagram, and how to keep it readable.
+---
+
 # Diagram rules
 
 - When the text is about a data flow or a control flow, add a diagram.

@@ -29,7 +29,7 @@ examples; use the stack's native mechanism. Specialized suites add to these cate
 tests do not replace exploratory testing.
 
 Here, "preflight" means mechanical policy checks, not the loop-start gates in
-`.github/skills/preflight.md`. Record their commands in the Commands table.
+`.github/skills/preflight/SKILL.md`. Record their commands in the Commands table.
 
 Do not add tests that scan source files. Use runtime metadata or reflection instead. If neither is
 available, leave the policy unenforced.

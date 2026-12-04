@@ -42,7 +42,7 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
 5. Never hardcode connection strings, secrets, or license keys. Environment variables inject them.
 6. Your done-done criteria:
    - The task is implemented as the rules above specify.
-   - The fast build/test gate of the project, `.github/skills/build-test.md`, runs successfully
+   - The fast build/test gate of the project, `.github/skills/build-test/SKILL.md`, runs successfully
      with no new warnings and no errors.
 7. For UI changes:
    - Do not add stray whitespace.
