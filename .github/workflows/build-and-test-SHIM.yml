@@ -62,11 +62,24 @@ jobs:
     - name: Build
       run: dotnet build ${{ matrix.solution }} --configuration Release --no-restore
 
+    # The next step decides the job result: it fails on test failures that remain after one retry,
+    # crashes, and missing .trx files, and reports tests that pass on retry as warnings.
     - name: Test
       id: test1
       continue-on-error: true
-      run: dotnet test ${{ matrix.solution }} --framework ${{ matrix.framework }} --configuration Release --no-build --results-directory ${{ env.TEST_RESULTS_DIRECTORY }} --logger:"console;verbosity=detailed" --logger:"trx;logfileprefix=testResults_" ${{ matrix.args }}
+      run: dotnet test ${{ matrix.solution }} --framework ${{ matrix.framework }} --configuration Release --no-build --results-directory ${{ env.TEST_RESULTS_DIRECTORY }} --logger:"console;verbosity=detailed" --logger:"trx;logfileprefix=testResults_" --blame-crash --blame-crash-dump-type mini ${{ matrix.args }}
 
-    - name: Retry tests
-      if: steps.test1.outcome=='failure'
-      run: pwsh -f ./.scripts/build_RetryTests.ps1 -TestResultsDirectory ${{ env.TEST_RESULTS_DIRECTORY }} -WorkingDirectory ${{ github.workspace }}
+    - name: Check test results and retry failed tests
+      if: ${{ !cancelled() && steps.test1.outcome != 'skipped' }}
+      run: pwsh -f ./.scripts/build_RetryTests.ps1 -TestResultsDirectory ${{ env.TEST_RESULTS_DIRECTORY }} -WorkingDirectory ${{ github.workspace }} -Solution ${{ matrix.solution }} -Framework ${{ matrix.framework }} -TestStepOutcome ${{ steps.test1.outcome }}
+
+    - name: Upload test results
+      if: ${{ !cancelled() && steps.test1.outcome != 'skipped' }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: TestResults-${{ matrix.os }}-${{ matrix.framework }}-attempt${{ github.run_attempt }}
+        path: |
+          ${{ env.TEST_RESULTS_DIRECTORY }}
+          ${{ github.workspace }}/RetryResults
+        if-no-files-found: warn
+        retention-days: 7
