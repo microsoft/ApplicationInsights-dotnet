@@ -21,7 +21,8 @@ responsibilities* below) and continue.
 ## Agents on this project
 
 - **The human (an approver)**: anyone in the *Approvers* list in `docs/design.md`.
-  Makes the final decisions on all aspects. Approves the first push of each work item, marks PRs
+  Makes the final decisions on all aspects. Approves the first push of an escalated work item
+  (see `docs/design.md`, *Pushes and PRs*), marks PRs
   ready for review, merges to trunk, and owns all releases.
 - **Architect** (`.github/agents/architect.md`): design partner for the human. Never implements
   code, runs builds or tests, or commits.
@@ -87,9 +88,13 @@ that env/secrets inject.
       not, invoke both verifiers again. Never commit a revision that both verifiers did not pass.
       Then you (the assistant) update `work/<id>.md`, stage it, and commit the current `wi/<id>`. The
       work record is the only file that you change after verification.
-      - **Before the first push of each work item, ask an approver.** Show the commits, the
-        verifier verdicts, and the PR text that you will use. Push only after an approver approves.
-        Later task commits of the same work item can be pushed without a new approval.
+      - **First push.** It is pre-approved when both verifiers passed the same revision (approver
+        decision, 2026-12-14). Push and open the draft PR. Then tell the human the PR link, the
+        verifier verdicts, and the revision.
+        - **Escalated work item:** if the change touches a file in the escalation list of
+          `docs/design.md` (*Pushes and PRs*), ask an approver before the first push. Show the
+          commits, the verifier verdicts, and the PR text. Push only after an approver approves.
+        - Later task commits of the same work item can be pushed without a new approval.
       - On the first push, open the PR **as a draft**. Later task commits extend that PR (one PR for
         each work record). **Never mark a PR ready for review. An approver does that.**
       - The PR body starts with the line `Fixes #N`, where `#N` is the issue of the work record

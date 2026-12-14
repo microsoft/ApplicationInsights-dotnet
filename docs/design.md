@@ -119,10 +119,14 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
 - **Verifiers:** the Correctness verifier and the Compat verifier (compatibility and risk) must both
   pass the same revision. Each reports only blocking findings. An approver's overrules of a
   verifier are recorded in the work record.
-- **Pushes and PRs:** before the first push of each work item, the assistant asks an approver. The
-  assistant opens each PR as a **draft**. Only an approver marks a PR ready for review.
+- **Pushes and PRs:** the first push of a work item is pre-approved when both verifiers passed the
+  same revision (approver decision, 2026-12-14). The assistant opens each PR as a **draft**. Only an
+  approver marks a PR ready for review and merges.
+  - **Escalation list:** if the change touches one of these paths, the assistant asks an approver
+    before the first push: `.github/**`, `.pipelines/**`, `.scripts/**`, `.publicApi/**`, `Directory.Build.props`,
+  `Directory.Packages.props`, `NuGet.config`, `AGENTS.md`, `docs/design.md`, `docs/meta-design.md`.
 - **Approvers:** rajkumar-rangaraj, harsimar, mattsains-msft. Only an approver can approve the first
-  push of a work item, mark a PR ready for review, merge, graduate triage from shadow mode, change
+  push of an escalated work item, mark a PR ready for review, merge, graduate triage from shadow mode, change
   the known flaky tests list or the quarantined tests list, approve an issue that an agent creates
   (guardrail 14), post the R-SEC message, or do the follow-up of R-SEC, R8b-x, and R-BOT-x. The historical
   maintainer list in section *Triage* gives no approval rights.
