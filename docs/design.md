@@ -123,7 +123,8 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
   assistant opens each PR as a **draft**. Only an approver marks a PR ready for review.
 - **Approvers:** rajkumar-rangaraj, harsimar, mattsains-msft. Only an approver can approve the first
   push of a work item, mark a PR ready for review, merge, graduate triage from shadow mode, change
-  the known flaky tests list, post the R-SEC message, or do the follow-up of R-SEC, R8b-x, and R-BOT-x. The historical
+  the known flaky tests list or the quarantined tests list, approve an issue that an agent creates
+  (guardrail 14), post the R-SEC message, or do the follow-up of R-SEC, R8b-x, and R-BOT-x. The historical
   maintainer list in section *Triage* gives no approval rights.
 - **No user-scoped skills:** this project installs no skills in `~/.copilot/skills/` (approver
   decision, 2026-12-04). Preflight gate 3 blocks `sync-repo` and `coding-loop`.

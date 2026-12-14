@@ -37,6 +37,8 @@ Always load the guardrails in `.github/copilot-instructions.md` and the system d
    manually.
 4. A test on the *Known flaky tests* list of `.github/skills/build-test-full/SKILL.md` follows the rerun
    rule in that file. Any other test that passes or fails intermittently is a defect.
+   A test skip is a defect, unless the test is on the *Quarantined tests* list of that file and the
+   skip matches the listed frameworks and links the listed issue.
 5. For UI changes, verify these items:
    - There is no stray whitespace.
    - UI elements are in logical groups and are aligned.
