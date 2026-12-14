@@ -21,9 +21,11 @@ Standard library only. Event facts (checked against real logs, 2026-12-14):
 - ask_user is a tool: tool.execution_start/complete with data.toolName / toolCallId.
 - assistant.message without agentId has data.outputTokens (JARVIS's own output only;
   the logs give no per-call input tokens for JARVIS).
-- A verify round is one staged revision. Prompts to the Correctness verifier carry the staged
-  fingerprint (40 hex characters); distinct fingerprints count rounds, so clarifications and
-  reruns of the same revision do not inflate the count.
+- A verify round is one staged revision. Each prompt to the Correctness verifier gives one
+  round key: the hash labeled "fingerprint", else a labeled "revision" ID (also legacy short or
+  "base+fingerprint" IDs), else the prompt itself. Other hashes in the prompt (base commit, HEAD,
+  history) are ignored. Distinct keys count rounds, so clarifications and reruns of the same
+  revision count once, and prompts without a fingerprint are still counted.
 """
 
 import argparse
@@ -37,7 +39,14 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 VERIFIER = "Correctness verifier"
-FINGERPRINT = re.compile(r"\b[0-9a-f]{40}\b")
+FINGERPRINT = re.compile(r"fingerprint[^0-9a-f\n]{0,60}\b([0-9a-f]{40})\b", re.I)
+REVISION = re.compile(r"revision[^0-9a-f\n]{0,30}\b([0-9a-f]{7,40}(?:\+[0-9a-f]{7,40})?)\b", re.I)
+
+
+def round_key(text, fallback):
+    """One key per verifier prompt: the staged fingerprint, else a revision ID, else the prompt."""
+    m = FINGERPRINT.search(text) or REVISION.search(text)
+    return m.group(1).lower() if m else fallback
 CSV_FIELDS = [
     "work_item", "branch", "pr", "sessions", "first_event", "last_event",
     "premium_requests", "subagent_tokens", "jarvis_output_tokens", "agent_time_min", "round_trips", "verify_rounds",
@@ -118,8 +127,7 @@ def analyze(sessions, until, pins):
     mismatches = []
     first = last = None
     waits = []
-    fingerprints = set()
-    verifier_prompts = 0
+    round_keys = set()
     for sid in sessions:
         events = read_events(sid, until)
         agent_names = {}
@@ -155,8 +163,7 @@ def analyze(sessions, until, pins):
                 if agent_id:
                     m["round_trips"] += 1
                     if agent_names.get(agent_id) == VERIFIER:
-                        verifier_prompts += 1
-                        fingerprints.update(FINGERPRINT.findall(d.get("content") or ""))
+                        round_keys.add(round_key(d.get("content") or "", ("prompt", sid, o.get("id"))))
                 else:
                     m["human_messages"] += 1
             elif t == "tool.execution_start" and d.get("toolName") == "ask_user":
@@ -180,9 +187,8 @@ def analyze(sessions, until, pins):
         "models_used": sorted([list(x) for x in models_used], key=str),
         "agent_time_min": round(m["agent_time_ms"] / 60000, 1),
         "round_trips": m["round_trips"],
-        # Distinct staged revisions sent to the Correctness verifier. Falls back to the prompt
-        # count when no prompt carries a fingerprint.
-        "verify_rounds": len(fingerprints) or verifier_prompts,
+        # Distinct revisions sent to the Correctness verifier (see round_key).
+        "verify_rounds": len(round_keys),
         "fresh_verifier_rounds": m["fresh_verifier_rounds"],
         "human_messages": m["human_messages"],
         "human_asks": m["human_asks"],
