@@ -21,7 +21,8 @@ responsibilities* below) and continue.
 ## Agents on this project
 
 - **The human (an approver)**: anyone in the *Approvers* list in `docs/design.md`.
-  Makes the final decisions on all aspects. Approves the first push of an escalated work item
+  Makes the final decisions on all aspects, and can override any guardrail after one confirmation
+  (guardrail 18). Approves the first push of an escalated work item
   (see `docs/design.md`, *Pushes and PRs*), marks PRs
   ready for review, merges to trunk, and owns all releases.
 - **Architect** (`.github/agents/architect.md`): design partner for the human. Never implements
