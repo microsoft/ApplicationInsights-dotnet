@@ -32,6 +32,7 @@ framework, which do not apply here.
 - **Target frameworks.** Product code must build for each target of its project. Use `#if` blocks
   only where an API does not exist on a target (for example `net462` or `netstandard2.0`).
 - **Tests.** Use xUnit, like the existing test projects. Put each test in the test project of the
-  component. Never delete, skip, or weaken a test to make a gate pass (guardrail 16).
+  component. Never delete, skip, or weaken a test to make a gate pass (guardrail 16). The only
+  exception is a test on the *Quarantined tests* list of `.github/skills/build-test-full/SKILL.md`.
 - **Changelog.** Each change that a user can see adds one line to the `## Unreleased` section of
   `CHANGELOG.md`, with a link to the issue or PR. Mark breaking changes with **Breaking change:**.

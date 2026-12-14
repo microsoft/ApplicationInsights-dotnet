@@ -23,7 +23,7 @@ path_scope:
                .github/skills/**, docs/design.md, docs/meta-design.md]   # retrospective or explicit request, after an approver approves the exact change
 toolchain: [".NET SDK 11.0.100 (required: projects target net11.0)", ".NET runtimes 8/9/10/11", ".NET Framework 4.6.2+ (Windows)"]
 commands:
-  restore: dotnet restore ./Everything.Windows.slnf          # Windows only; Linux is not a gate platform yet (CI covers Linux)
+  restore: dotnet restore ./Everything.Windows.slnf --source https://packagefeedproxy.microsoft.io/nuget/v3/index.json   # local: internal mirror (docs/design.md, Package source); Windows only; Linux is not a gate platform yet (CI covers Linux)
   build: dotnet build ./Everything.Windows.slnf --configuration Release --no-restore
   test_unit: "dotnet test <unit test project> --framework <tfm> --configuration Release --no-build   # see .github/copilot-instructions.md, test:quick"
   test_full: "dotnet test ./Everything.Windows.slnf --framework <net8.0|net9.0|net10.0|net462> --configuration Release --no-build   # one framework at a time"
@@ -38,7 +38,7 @@ required_checks:
 never_touch: [.keys/**, .pipelines/**, ".scripts/release_*", .config/tsaoptions.json, .github/workflows/**,
               ".publicApi/**/PublicAPI.Shipped.txt", .props/_GlobalStaticVersion.props, .props/_Signing.props,
               NuGet.config, LICENSE, SECURITY.md, "branch 2.x", "repo settings / rulesets / secrets", docs/agents/**]
-human_only_actions: [merge, release, version bump, PublicAPI finalize, "approve the first push of a work item", "mark a draft PR ready for review", "R-SEC follow-up", "R8b-x decisions"]   # done by an approver: anyone in the Approvers list in docs/design.md
+human_only_actions: [merge, release, version bump, PublicAPI finalize, "approve the first push of an escalated work item", "mark a draft PR ready for review", "R-SEC follow-up", "R8b-x decisions"]   # done by an approver: anyone in the Approvers list in docs/design.md
 triage_rubric: docs/agents/triage/triage-rubric.md (v3.1)
 ```
 
@@ -62,7 +62,7 @@ Proposed tier: **Tier 1, full loop.** The Azure Monitor .NET team owns the repo 
 | Read code and issues | Yes | |
 | Triage recommendation (board only) | Yes | Shadow mode first (go-live gate). |
 | Public triage comment or label | After the gate | None in shadow mode, including R-SEC: an approver posts the R-SEC message. R-SEC and R8b-x stay human-only permanently. |
-| Open PRs (coder agent) | Yes | From `wi/<id>` branches (worktree workflow), path-scoped (§3), with `Fixes #N`, the PR template, and a CHANGELOG line. An approver approves the first push of each work item. PRs open as drafts; an approver marks them ready. |
+| Open PRs (coder agent) | Yes | From `wi/<id>` branches (worktree workflow), path-scoped (§3), with `Fixes #N`, the PR template, and a CHANGELOG line. The first push is pre-approved after both verifiers pass, except for escalated work items (see `docs/design.md`, *Pushes and PRs*). PRs open as drafts; an approver marks them ready. |
 | Review comments (verifier agents) | Yes | Two verifiers on different model families; flag blocking issues only. |
 | Push to the default branch | **Never** | Ruleset: PR required, no force-push, no deletion. |
 | Merge | **Never** (human-only) | An approver approves and merges. |

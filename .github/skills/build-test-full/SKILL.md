@@ -62,6 +62,24 @@ approved this rule (approver decision, 2026-12-04):
   agent sees a new intermittent failure, it reports it as a defect.
 - Remove a test from the list when its tracking issue is fixed.
 
+## Quarantined tests
+
+These tests fail on every run for a known reason that has a tracking issue. They are skipped in the
+test code on the listed target frameworks only (guardrail 16, exception). The rules:
+
+1. **Approver decides.** A test goes on this list or comes off it only with an approver's approval
+   in the session (for example: "quarantine these tests on net11.0 for #N"). With that approval,
+   the assistant writes the entry and the skip, and records the approval in `work/<id>.md`. Without
+   it, an agent can only propose an entry.
+2. **Each entry has a tracking issue.** The skip reason in the test code links that issue.
+3. **Skip only the listed frameworks.** The test still runs on all other target frameworks.
+4. **Never hide it.** Report each quarantined test by name and framework in each verdict.
+5. **Remove on fix.** When the tracking issue is fixed, remove the skip and the entry in the same PR.
+
+| Test | Frameworks skipped | Reason | Tracking issue | Approved by, date |
+|---|---|---|---|---|
+| *(none)* | | | | |
+
 **Run rules.** `build` and `test:full` are **required**. If one of them is `none` or empty, that is
 a **misconfiguration**: **stop and report it**. Never skip it silently.
 
@@ -73,7 +91,8 @@ different version here.
 [`docs/meta-design.md#writing-tests`](../../../docs/meta-design.md#writing-tests). This repository
 selects test categories by test project (see *This stack's testing mechanism* in that file).
 
-**Zero tolerance.** Each test failure that is not in *Known flaky tests* fails the gate. The Correctness
+**Zero tolerance.** Each test failure that is not in *Known flaky tests* fails the gate. A skipped
+test that is not in *Quarantined tests* also fails the gate. The Correctness
 verifier does not pass a change until this gate runs fully.
 
 **Verified** on 2026-12-04 at `05597ac8` (Windows, .NET SDK 11.0.100): `net8.0` 68 s, `net9.0` 70 s,
