@@ -122,7 +122,7 @@ ignores it), so that the names of failed tests are kept.
 
 | Command | Gate | Required | Value |
 |---------|------|----------|-------|
-| `restore`       | fast + full   | yes | `dotnet restore ./Everything.Windows.slnf` |
+| `restore`       | fast + full   | yes | `dotnet restore ./Everything.Windows.slnf --source https://packagefeedproxy.microsoft.io/nuget/v3/index.json` (local only; see *Package source* in `docs/design.md`) |
 | `build`         | fast + full   | yes | `dotnet build ./Everything.Windows.slnf --configuration Release --no-restore` |
 | `test:quick`    | fast          | yes | `dotnet test ./BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/Microsoft.ApplicationInsights.Tests.csproj --framework net10.0 --configuration Release --no-build --logger "trx;LogFilePrefix=base" --results-directory ./TestResults/quick` ; `dotnet test ./LOGGING/test/NLogTarget.Tests/NLogTarget.Tests.csproj --framework net9.0 --configuration Release --no-build --logger "trx;LogFilePrefix=nlog" --results-directory ./TestResults/quick` ; `dotnet test ./WEB/Src/Web/Web.Tests/Web.Tests.csproj --framework net462 --configuration Release --no-build --logger "trx;LogFilePrefix=web" --results-directory ./TestResults/quick` |
 | `test:full`     | full          | yes | For each `<tfm>` in `net8.0`, `net9.0`, `net10.0`, `net462`, one at a time: `dotnet test ./Everything.Windows.slnf --framework <tfm> --configuration Release --no-build --logger "trx;LogFilePrefix=full" --results-directory ./TestResults/full-<tfm>` |

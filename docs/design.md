@@ -119,6 +119,14 @@ the `2.x` branch and gets no new fixes (triage rule R8b).
 - **Verifiers:** the Correctness verifier and the Compat verifier (compatibility and risk) must both
   pass the same revision. Each reports only blocking findings. An approver's overrules of a
   verifier are recorded in the work record.
+- **Package source (local restores):** local machines cannot reach `api.nuget.org` (TLS fails).
+  Every local `restore` uses the internal mirror `https://packagefeedproxy.microsoft.io/nuget/v3/index.json` with
+  `--source` (approver decision, 2026-12-05). Verified in run 2 (#3267): restore exit 0. Never edit
+  `NuGet.config` for this, and never fall back to `api.nuget.org`. CI is not changed. If the mirror
+  fails, stop and report the exact error.
+- **Metrics:** `docs/agents/scripts/work_metrics.py` computes the metrics of a work item from the
+  Copilot session logs and the PR. The output stays outside the repository
+  (`$FACTORY_METRICS_DIR`, else `~/.factory-metrics`). Baseline: runs 1 (#3112) and 2 (#3267).
 - **Pushes and PRs:** the first push of a work item is pre-approved when both verifiers passed the
   same revision (approver decision, 2026-12-14). The assistant opens each PR as a **draft**. Only an
   approver marks a PR ready for review and merges.

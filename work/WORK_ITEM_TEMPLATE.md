@@ -3,6 +3,9 @@
 **Branch:** wi/<id>
 **Issue:** #<N> (the PR body starts with `Fixes #<N>`)
 **Status:** Planning / In Progress / Complete
+**Current task:** T<n>
+**Blocked on:** none / human / agent / environment
+**Budget:** round trips <n>/10 (this task), verify rounds <n>/5 (work item)
 
 ## Definition
 

@@ -23,7 +23,7 @@ path_scope:
                .github/skills/**, docs/design.md, docs/meta-design.md]   # retrospective or explicit request, after an approver approves the exact change
 toolchain: [".NET SDK 11.0.100 (required: projects target net11.0)", ".NET runtimes 8/9/10/11", ".NET Framework 4.6.2+ (Windows)"]
 commands:
-  restore: dotnet restore ./Everything.Windows.slnf          # Windows only; Linux is not a gate platform yet (CI covers Linux)
+  restore: dotnet restore ./Everything.Windows.slnf --source https://packagefeedproxy.microsoft.io/nuget/v3/index.json   # local: internal mirror (docs/design.md, Package source); Windows only; Linux is not a gate platform yet (CI covers Linux)
   build: dotnet build ./Everything.Windows.slnf --configuration Release --no-restore
   test_unit: "dotnet test <unit test project> --framework <tfm> --configuration Release --no-build   # see .github/copilot-instructions.md, test:quick"
   test_full: "dotnet test ./Everything.Windows.slnf --framework <net8.0|net9.0|net10.0|net462> --configuration Release --no-build   # one framework at a time"

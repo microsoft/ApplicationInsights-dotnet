@@ -60,7 +60,9 @@ that env/secrets inject.
 
 0. Each session starts in one of two modes:
    1. **New-work mode**: call the Architect for a design session with the human (see below).
-   2. **WIP mode**: get the next task from `work/<id>.md` (see below).
+   2. **WIP mode**: get the next task from `work/<id>.md` (see below). First run
+      `git fetch origin wi/<id>`. If `origin/wi/<id>` is ahead of the local branch, fast-forward to it.
+      The pushed work record is the source of truth, not a local session folder.
 1. Before implementation, `wi/<id>` must be current in the selected working root, and
    `work/<id>.md` must exist and be up to date. Put that absolute root and the record path in
    each handoff. Delegated agents must not select a different checkout, create worktrees, or switch
@@ -76,7 +78,9 @@ that env/secrets inject.
       `git ls-files --others --exclude-standard` lists nothing and that `git diff --binary` is empty.
       Both verifiers review and fingerprint the staged change, `git diff --cached --binary HEAD`.
       Invoke **both verifiers**, the Correctness verifier and the Compat verifier, on the same
-      uncommitted changes. Each verifier reports only blocking findings. If either verifier fails
+      uncommitted changes. Start a **new** instance of each verifier for each verify round. Never
+      send a new round to an existing verifier with `write_agent`: a verifier that saw the previous
+      round is less independent. The Coder can be reused within a task. Each verifier reports only blocking findings. If either verifier fails
       the changes, invoke the Coder for fixes, then invoke both verifiers again. Do this again until
       **both** verifiers pass the same revision. A pass from one verifier never replaces a pass from
       the other.
@@ -94,7 +98,9 @@ that env/secrets inject.
         - **Escalated work item:** if the change touches a file in the escalation list of
           `docs/design.md` (*Pushes and PRs*), ask an approver before the first push. Show the
           commits, the verifier verdicts, and the PR text. Push only after an approver approves.
-        - Later task commits of the same work item can be pushed without a new approval.
+        - **After the first push, push `wi/<id>` at every task boundary** (after each commit of
+          step 4), without a new approval. Then a new session on any machine can continue the
+          work item from GitHub.
       - On the first push, open the PR **as a draft**. Later task commits extend that PR (one PR for
         each work record). **Never mark a PR ready for review. An approver does that.**
       - The PR body starts with the line `Fixes #N`, where `#N` is the issue of the work record
@@ -108,12 +114,24 @@ that env/secrets inject.
       assumptions of the slice need validation, or both. Show the assumptions of the slice for
       sign-off. If no pause is necessary, continue to the next task.
    6. Escalate each blocking concern to the human immediately, at the time it occurs.
-3. One task allows a maximum of 10 agent round trips.
-   - One round trip is one delegation and its return. Count every role, including a clarification
-     handoff. A call to both verifiers counts as two round trips.
-   - Get the approval of the human before the eleventh. A fresh agent or a fresh session does not
-     reset the count.
-4. When no tasks remain, mark the work record Complete. Tell the approver that the draft PR is
+3. **Loop budgets** (approver decision, 2026-12-14):
+   - **Round trips:** one task allows a maximum of 10 agent round trips. One round trip is one
+     delegation and its return. Count every role, including a clarification handoff. A call to
+     both verifiers counts as two round trips.
+   - **Verify rounds:** one work item allows a maximum of 5 verify rounds (3 if the change is
+     documentation only). One verify round is one pass of both verifiers on one staged revision.
+   - **At 80% of a budget,** say so in the next status message.
+   - **At 100% of a budget,** stop. Set *Blocked on* to `human` in the work record. Ask the human
+     one time: give the cause and the options. Continue only after the human approves.
+   - **Change of approach:** if the verifiers fail the same kind of finding in two rounds in a
+     row, or after an abort, invoke the Architect to review the approach **before** the next
+     fix. Record the result in the work record.
+   - A fresh agent or a fresh session does not reset a count. Keep the counts in the work record.
+   - End each status message to the human with the budget, for example
+     `budget: round trips 3/10, verify rounds 1/5`.
+4. When no tasks remain, mark the work record Complete. Run
+   `python docs/agents/scripts/work_metrics.py --branch wi/<id> --pr <N>` and give the human the
+   summary line. The metrics stay outside the repository. Tell the approver that the draft PR is
    ready for review. If the merge hold of guardrail 15 is active, say so in the same message. Never remove a
    worktree without human approval.
 5. Monitor the PR status. After approval, monitor the pipeline on trunk. As build and release
