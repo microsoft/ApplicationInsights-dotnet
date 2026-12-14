@@ -67,8 +67,10 @@ approved this rule (approver decision, 2026-12-04):
 These tests fail on every run for a known reason that has a tracking issue. They are skipped in the
 test code on the listed target frameworks only (guardrail 16, exception). The rules:
 
-1. **Approver only.** Only an approver adds a test to this list or removes it. An agent can propose
-   an entry. It adds the entry and the skip only after an approver approves the exact entry.
+1. **Approver decides.** A test goes on this list or comes off it only with an approver's approval
+   in the session (for example: "quarantine these tests on net11.0 for #N"). With that approval,
+   the assistant writes the entry and the skip, and records the approval in `work/<id>.md`. Without
+   it, an agent can only propose an entry.
 2. **Each entry has a tracking issue.** The skip reason in the test code links that issue.
 3. **Skip only the listed frameworks.** The test still runs on all other target frameworks.
 4. **Never hide it.** Report each quarantined test by name and framework in each verdict.
