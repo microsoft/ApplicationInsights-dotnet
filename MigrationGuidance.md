@@ -320,7 +320,7 @@ In 2.x, telemetry channels were the transport layer responsible for buffering an
 
 In 3.x, `ITelemetryChannel`, `InMemoryChannel`, `ServerTelemetryChannel`, and the `TelemetryConfiguration.TelemetryChannel` property are all removed. The Azure Monitor Exporter (used internally) is most analogous to the functionality of the ServerTelemetryChannel, as it maintains its own mechanism for batching and persistence of data. One could configure where data is located persisted during network issues via `StorageDirectory` property on `TelemetryConfiguration`, `ApplicationInsightsServiceOptions`, or in `applicationinsights.config`. One can also disable disk persistence entirely via the `DisableOfflineStorage` property on `TelemetryConfiguration`, `ApplicationInsightsServiceOptions`, or in `applicationinsights.config`. TelemetryClient.Flush() can be used to flush data.
 
-There is not a direct replacement for the InMemoryChannel. However, OpenTelemetry has an InMemory exporter that can be used in unit testing scenarios - see example [here](BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/TelemetryClientTest.cs). 
+There is not a direct replacement for the InMemoryChannel. However, OpenTelemetry has an InMemory exporter that can be used in unit testing scenarios. See [Unit testing with 3.x](#unit-testing-with-3x).
 
 Customers who implemented custom `ITelemetryChannel` for sending telemetry to additional backends should use OpenTelemetry exporters instead. See the [TelemetrySinks](#telemetrysinks) section for a console exporter example.
 
@@ -614,6 +614,90 @@ This applies to:
 - `MetricIdentifier(string metricNamespace, string metricId, ...)` — both `metricNamespace` and `metricId` parameters
 
 If existing metric names contain characters not permitted by this syntax (e.g., spaces, `$`, `#`, etc.), they must be renamed before migrating to 3.x.
+
+## Unit testing with 3.x
+In 2.x, unit tests often captured telemetry with a stub `ITelemetryChannel`. In 3.x, telemetry channels are removed (see [TelemetryChannels](#telemetrychannels)). Instead, add the OpenTelemetry in-memory exporter through `ConfigureOpenTelemetryBuilder`, and then check the logs, activities, and metrics that it captures.
+
+To capture telemetry in a unit test:
+
+1. Install the `OpenTelemetry.Exporter.InMemory` NuGet package in your test project. Use a version that is compatible with the version of `OpenTelemetry` that `Microsoft.ApplicationInsights` uses.
+2. Create a new `TelemetryConfiguration` in each test with `new TelemetryConfiguration()`. Do not use `TelemetryConfiguration.CreateDefault()`. It returns one shared instance for the whole process, and you cannot add exporters to it after the first `TelemetryClient` uses it.
+3. Set these properties:
+   - `ConnectionString`: read it from the `APPLICATIONINSIGHTS_CONNECTION_STRING` environment variable. In the test environment, set this variable to a placeholder value, such as a connection string with an all-zero instrumentation key. You can set it in the `RunConfiguration/EnvironmentVariables` section of a `.runsettings` file, or in your test fixture, as the [test for this sample](BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/UnitTestingWithInMemoryExporterTests.cs) does. If the variable is not set, the `ConnectionString` setter throws an `ArgumentNullException`. The Azure Monitor exporter is always part of the pipeline and can still try to send telemetry, but no Application Insights resource receives it. Real apps must load the connection string from configuration or from the `APPLICATIONINSIGHTS_CONNECTION_STRING` environment variable, never from code.
+   - `SamplingRatio = 1.0f`: replaces the default rate-limited trace sampling (`TracesPerSecond`) with ratio-based sampling at 100%, so requests and dependencies are not sampled out.
+   - `DisableOfflineStorage = true`: stops the Azure Monitor exporter from writing telemetry to disk.
+   - `EnableLiveMetrics = false`: stops the Live Metrics connection.
+4. Add an in-memory exporter for logs, traces, and metrics with `ConfigureOpenTelemetryBuilder`. Do this before you create the `TelemetryClient`.
+5. Call the `Track` methods, call `Flush()` so that the exporters receive the telemetry, and then check the captured items.
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Microsoft.ApplicationInsights;
+using Microsoft.ApplicationInsights.Extensibility;
+using OpenTelemetry;
+using OpenTelemetry.Logs;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
+using Xunit;
+
+var logs = new List<LogRecord>();
+var activities = new List<Activity>();
+var metrics = new List<MetricSnapshot>();
+
+using var configuration = new TelemetryConfiguration
+{
+    ConnectionString = Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING"),
+    SamplingRatio = 1.0f,
+    DisableOfflineStorage = true,
+    EnableLiveMetrics = false,
+};
+configuration.ConfigureOpenTelemetryBuilder(builder => builder
+    .WithLogging(logging => logging.AddInMemoryExporter(logs))
+    .WithTracing(tracing => tracing.AddInMemoryExporter(activities))
+    .WithMetrics(metering => metering.AddInMemoryExporter(metrics)));
+
+var client = new TelemetryClient(configuration);
+
+client.TrackTrace("Order received");
+client.TrackEvent("OrderPlaced");
+client.TrackException(new InvalidOperationException("Out of stock"));
+client.TrackRequest("GET /orders", DateTimeOffset.UtcNow, TimeSpan.FromMilliseconds(5), "200", true);
+client.TrackDependency("HTTP", "api.contoso.com", "GET /stock", "https://api.contoso.com/stock", DateTimeOffset.UtcNow, TimeSpan.FromMilliseconds(5), "200", true);
+client.TrackMetric("QueueLength", 42);
+client.Flush();
+
+Assert.Contains(logs, l => l.FormattedMessage?.Contains("Order received") == true);
+Assert.Contains(logs, l => l.Attributes?.Any(a => a.Key == "microsoft.custom_event.name" && Equals(a.Value, "OrderPlaced")) == true);
+Assert.Contains(logs, l => l.Exception?.Message == "Out of stock");
+Assert.Contains(activities, a => a.DisplayName == "GET /orders" && a.Kind == ActivityKind.Server);
+Assert.Contains(activities, a => a.DisplayName == "GET /stock" && a.Kind == ActivityKind.Client);
+Assert.Contains(metrics, m => m.Name == "QueueLength");
+```
+
+### Where each call lands
+| Call | Captured in | What the sample checks |
+|---|---|---|
+| `TrackTrace` | `logs` (`LogRecord`) | `FormattedMessage` |
+| `TrackEvent` | `logs` (`LogRecord`) | The `microsoft.custom_event.name` attribute |
+| `TrackException` | `logs` (`LogRecord`) | `Exception` |
+| `TrackRequest` | `activities` (`Activity`) | `DisplayName` and `Kind` (`Server`) |
+| `TrackDependency` (HTTP) | `activities` (`Activity`) | `DisplayName` and `Kind` (`Client`) |
+| `TrackMetric` | `metrics` (`MetricSnapshot`) | `Name` |
+
+> ❗ **Important**
+> Do not set `DisableTelemetry = true` in these tests. It sets the `OTEL_SDK_DISABLED` environment variable for the whole process, and that also stops the in-memory exporters.
+
+> ℹ️ **Note**
+> When two `TelemetryConfiguration` instances are active at the same time, the in-memory exporters of each one receive the requests, dependencies, and metrics of the other. Creating an activity can also throw, because both samplers add the `microsoft.sample_rate` attribute. Run tests that create a `TelemetryConfiguration` serially. In xUnit, put them in one collection that you define with `[CollectionDefinition("...", DisableParallelization = true)]`. Matching on unique names, as the sample does, is extra protection. It does not replace running the tests serially.
+
+The sample uses xUnit, but the pattern works with any test framework.
+
+For ASP.NET Core and Worker Service, add the in-memory exporters with the `ConfigureOpenTelemetry*Provider` methods shown in [TelemetrySinks](#telemetrysinks).
+
+The sample runs as a test in [UnitTestingWithInMemoryExporterTests.cs](BASE/Test/Microsoft.ApplicationInsights.Test/Microsoft.ApplicationInsights.Tests/UnitTestingWithInMemoryExporterTests.cs).
 
 ## Appendix
 ### QuickPulse Configuration
