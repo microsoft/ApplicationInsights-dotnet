@@ -19,6 +19,11 @@ Standard library only. Event facts (checked against real logs, 2026-12-14):
 - subagent.completed has data.agentName, model, totalTokens, durationMs (strings).
 - session.usage_checkpoint.data.totalPremiumRequests is cumulative per session.
 - ask_user is a tool: tool.execution_start/complete with data.toolName / toolCallId.
+- assistant.message without agentId has data.outputTokens (JARVIS's own output only;
+  the logs give no per-call input tokens for JARVIS).
+- A verify round is one staged revision. Prompts to the Correctness verifier carry the staged
+  fingerprint (40 hex characters); distinct fingerprints count rounds, so clarifications and
+  reruns of the same revision do not inflate the count.
 """
 
 import argparse
@@ -32,9 +37,10 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 
 VERIFIER = "Correctness verifier"
+FINGERPRINT = re.compile(r"\b[0-9a-f]{40}\b")
 CSV_FIELDS = [
     "work_item", "branch", "pr", "sessions", "first_event", "last_event",
-    "premium_requests", "tokens_total", "agent_time_min", "round_trips", "verify_rounds",
+    "premium_requests", "subagent_tokens", "jarvis_output_tokens", "agent_time_min", "round_trips", "verify_rounds",
     "fresh_verifier_rounds", "human_messages", "human_asks", "asks_unanswered",
     "waiting_on_human_min", "aborts", "model_mismatches",
     "wall_clock_to_draft_h", "pr_created", "pr_merged", "first_review_h", "time_to_merge_h",
@@ -112,10 +118,11 @@ def analyze(sessions, until, pins):
     mismatches = []
     first = last = None
     waits = []
+    fingerprints = set()
+    verifier_prompts = 0
     for sid in sessions:
         events = read_events(sid, until)
         agent_names = {}
-        started, completed = set(), set()
         ask_start = {}
         premium = 0
         for o in events:
@@ -126,9 +133,9 @@ def analyze(sessions, until, pins):
                 last = when if last is None or when > last else last
             if t == "subagent.started":
                 agent_names[o.get("agentId")] = d.get("agentName")
-                started.add(d.get("toolCallId"))
             elif t == "subagent.completed":
-                completed.add(d.get("toolCallId"))
+                if str(d.get("cancelled")).lower() == "true":
+                    m["aborts"] += 1
                 name, model = d.get("agentName"), d.get("model")
                 tokens_by_agent[name] += int(d.get("totalTokens") or 0)
                 m["agent_time_ms"] += int(d.get("durationMs") or 0)
@@ -140,12 +147,16 @@ def analyze(sessions, until, pins):
                 premium = max(premium, int(d.get("totalPremiumRequests") or 0))
             elif t == "abort":
                 m["aborts"] += 1
+            elif t == "assistant.message" and not o.get("agentId") and "outputTokens" in d:
+                m["jarvis_output_tokens"] += int(d.get("outputTokens") or 0)
+                m["jarvis_output_seen"] += 1
             elif t == "user.message":
                 agent_id = o.get("agentId")
                 if agent_id:
                     m["round_trips"] += 1
                     if agent_names.get(agent_id) == VERIFIER:
-                        m["verify_rounds"] += 1
+                        verifier_prompts += 1
+                        fingerprints.update(FINGERPRINT.findall(d.get("content") or ""))
                 else:
                     m["human_messages"] += 1
             elif t == "tool.execution_start" and d.get("toolName") == "ask_user":
@@ -156,19 +167,22 @@ def analyze(sessions, until, pins):
                 if start and when:
                     waits.append((when - start).total_seconds())
         m["asks_unanswered"] += len(ask_start)
-        m["aborts"] += len(started - completed)
         m["premium_requests"] += premium
         m["fresh_verifier_rounds"] += sum(1 for n in agent_names.values() if n == VERIFIER)
     return {
         "first_event": first.isoformat() if first else None,
         "last_event": last.isoformat() if last else None,
         "premium_requests": m["premium_requests"],
-        "tokens_total": sum(tokens_by_agent.values()),
-        "tokens_by_agent": dict(tokens_by_agent),
+        "subagent_tokens": sum(tokens_by_agent.values()),
+        "subagent_tokens_by_agent": dict(tokens_by_agent),
+        # Older logs do not record outputTokens: report unknown (None), not zero.
+        "jarvis_output_tokens": m["jarvis_output_tokens"] if m["jarvis_output_seen"] else None,
         "models_used": sorted([list(x) for x in models_used], key=str),
         "agent_time_min": round(m["agent_time_ms"] / 60000, 1),
         "round_trips": m["round_trips"],
-        "verify_rounds": m["verify_rounds"],
+        # Distinct staged revisions sent to the Correctness verifier. Falls back to the prompt
+        # count when no prompt carries a fingerprint.
+        "verify_rounds": len(fingerprints) or verifier_prompts,
         "fresh_verifier_rounds": m["fresh_verifier_rounds"],
         "human_messages": m["human_messages"],
         "human_asks": m["human_asks"],
@@ -241,7 +255,7 @@ def main():
     row = {k: (";".join(result[k]) if k == "sessions" else result.get(k)) for k in CSV_FIELDS}
     rows.append(row)
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+        w = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     if args.print:

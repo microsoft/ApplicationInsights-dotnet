@@ -62,8 +62,10 @@ that env/secrets inject.
 0. Each session starts in one of two modes:
    1. **New-work mode**: call the Architect for a design session with the human (see below).
    2. **WIP mode**: get the next task from `work/<id>.md` (see below). First run
-      `git fetch origin wi/<id>`. If `origin/wi/<id>` is ahead of the local branch, fast-forward to it.
-      The pushed work record is the source of truth, not a local session folder.
+      `git ls-remote --heads origin wi/<id>`. If the branch exists on origin, fetch it, and if
+      `origin/wi/<id>` is ahead of the local branch, fast-forward to it: after the first push, the
+      pushed work record is the source of truth. If it does not exist on origin (no first push yet),
+      continue from the local branch and its work record.
 1. Before implementation, `wi/<id>` must be current in the selected working root, and
    `work/<id>.md` must exist and be up to date. Put that absolute root and the record path in
    each handoff. Delegated agents must not select a different checkout, create worktrees, or switch
