@@ -21,6 +21,8 @@ $ErrorActionPreference = 'Stop'
 
 $okOutcomes = @('Completed', 'Passed')
 $failedOutcomes = @('Failed', 'Error', 'Timeout', 'Aborted')
+# A run with one of these outcomes did not finish, so a retry can't make it pass, whatever its RunInfo text says.
+$incompleteRunOutcomes = @('Aborted', 'Error', 'Timeout')
 # VSTest writes this RunInfo error when the test host crashes or the run is aborted.
 $abortPattern = 'test run was aborted|Test host process crashed'
 $sharedTestIdReason = "the theory rows share one testId (non-serializable data), so a retry can't be verified; no retry credit"
@@ -152,6 +154,9 @@ foreach ($trx in $trxFiles) {
 
     if ($abortMessages.Count -gt 0) {
         $problems.Add("The test run $runName was aborted: $($abortMessages -join ' ')")
+    }
+    elseif ($incompleteRunOutcomes -contains $outcome) {
+        $problems.Add("The test run $runName has outcome '$outcome', so it did not finish. A retry can't replace an incomplete run.")
     }
     elseif ($okOutcomes -notcontains $outcome -and $failedResults.Count -eq 0) {
         $problems.Add("The test run $runName has outcome '$outcome' but no failed test result. The test host may have crashed.")
