@@ -78,7 +78,14 @@ test code on the listed target frameworks only (guardrail 16, exception). The ru
 
 | Test | Frameworks skipped | Reason | Tracking issue | Approved by, date |
 |---|---|---|---|---|
-| *(none)* | | | | |
+| `WorkerServiceTelemetryTests.TraceTelemetryIsExportedFromBackgroundWork` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestFailed` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestSuccessActionWithParameter` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestSuccessIgnoresNonConformantRequestIdHeader` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestFailedIgnoresLegacyRequestIdHeader` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestSuccessIgnoresLegacyRequestIdHeader` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.IloggerWarningOrAboveCapturedByDefault` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
+| `RequestCollectionTest.RequestILoggerUserConfigOverRidesDefaultLevel` | `net11.0` | Expected telemetry is missing on .NET 11 | [#3272](https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272) | rajkumar-rangaraj, 2026-12-14 |
 
 **Run rules.** `build` and `test:full` are **required**. If one of them is `none` or empty, that is
 a **misconfiguration**: **stop and report it**. Never skip it silently.

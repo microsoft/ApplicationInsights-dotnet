@@ -10,7 +10,8 @@
 `.trx` files, and retries that run no tests pass silently. See issue #3267.
 
 **Deliverable.** One PR that changes only `.github/workflows/build-and-test-SHIM.yml` and
-`.scripts/build_RetryTests.ps1`.
+`.scripts/build_RetryTests.ps1`. Added by approver decision (2026-12-14): the net11.0 quarantine of
+the eight tests tracked by #3272 (the *Quarantined tests* list and the matching test skips).
 
 **Approvals for the path scope.** Both files are outside the agent path scope.
 `.github/workflows/**` is in `never_touch`. `.scripts/build_RetryTests.ps1` is not in
@@ -92,6 +93,33 @@ for #3267 (2026-12-04, and again for the artifact-name change on 2026-12-05).
   different tests failed. 52 failed jobs had 1 failed test, and no job had more than 4.
   `ReportsFeaturesSeen` failed in 56 jobs. Recommendation: keep A. **Approver decision
   (rajkumar-rangaraj): keep A.** The retry limit (about 10 test methods) is a follow-up issue.
+- 2026-12-08: Commit `62306834` (the verified two files plus this record). The approver approved
+  the first push. Pushed `wi/3267-ci-test-reporting`. Draft PR #3270 opened against `main`; it
+  closes #3267. CHANGELOG: N/A (CI only), approved with the PR text.
+- 2026-12-14: Approver rajkumar-rangaraj approved the exact title, body, and empty label list for
+  the .NET 11 telemetry tracking issue in this session. Created #3272.
+- 2026-12-14: Approver rajkumar-rangaraj approved quarantine of the eight tests listed in
+  `.github/skills/build-test-full/SKILL.md` on `net11.0` for #3272.
+- 2026-12-14: Merged `origin/main` at `8f3bf7bd` into this branch with `--no-commit`. The approver
+  approved the one-time guardrail 13 override to merge upstream governance changes and resolve
+  conflicts using upstream content. The approver then chose to preserve the approved #3272
+  quarantine entries because `origin/main` has an empty list. No conflicts remain. Merge commit
+  `d4c0842f` was created locally and has not been pushed.
+- 2026-12-14: Approver rajkumar-rangaraj approved one-time guardrail 14 and 18 overrides: include
+  the #3272 net11.0 quarantine in PR #3270 and keep the override record in this local work record,
+  excluded from the push. Targeted verification on the merged tree passed: Release build; net10.0
+  integration (8 passed) and worker (1 passed); net11.0 integration (7 skipped, 1 passed) and
+  worker (1 skipped).
+- 2026-12-14: Updated the draft PR description to disclose the #3272 quarantine and both approved
+  guardrail overrides. The record remains local and excluded from the push.
+- 2026-12-14: Pushed `d97929058784cfa778706b744aae9e29cd0b303b` to
+  `wi/3267-ci-test-reporting`; PR #3270 remains a draft. No new work-record changes were pushed.
+- 2026-12-14: Approver rajkumar-rangaraj approved rebuilding `wi/3267-ci-test-reporting` on
+  `origin/main` (`8f3bf7bd`) and force-pushing it. The merge commit and the earlier copies of the
+  governance commits (already in main through #3273) were dropped. The branch is now two commits:
+  the CI fix, and the #3272 quarantine with this record. The file contents match the previous head
+  `d9792905` plus this record. This record is now pushed: overrides belong in the work record
+  (guardrail 18), so the earlier decision to keep it local is reversed.
 
 ## Learnings
 
@@ -136,7 +164,7 @@ Architect classification (2026-12-05):
   - Governance PR: repo profile lines 30, 104, and 207; `docs/design.md` line 82;
     `.github/agents/tracker.md` lines 41 to 43; then the approver records the hold as done.
   - New issue: add `permissions: contents: read` to the workflow.
-  - Issue: the 8 net11.0 failures. The net11.0 legs show red after the merge (not required).
+  - Issue #3272 tracks the 8 net11.0 failures. The net11.0 legs show red (not required).
   - Issue: `SelfDiagnosticsConfigRefresher_OmitAsConfigured` log file shared by tests in the same
     second (approver files it).
   - Issue: net472, net480, and net481 legs run no tests (profile gap 1).
