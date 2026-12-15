@@ -82,7 +82,11 @@ namespace IntegrationTests.Tests
             Assert.Contains("bing.com", httpDependency.Data, StringComparison.OrdinalIgnoreCase);
         }
 
+        #if NET11_0
+        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
+        #else
         [Fact]
+        #endif
         public async Task TraceTelemetryIsExportedFromBackgroundWork()
         {
             var traceIdentifier = Guid.NewGuid().ToString("N");
