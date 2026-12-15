@@ -7,6 +7,13 @@
     using System.Text;
     using Xunit;
 
+    // The listener also receives events from other tests in the same process.
+    [CollectionDefinition(nameof(SelfDiagnosticsEventListenerTest), DisableParallelization = true)]
+    public class SelfDiagnosticsEventListenerTestCollection
+    {
+    }
+
+    [Collection(nameof(SelfDiagnosticsEventListenerTest))]
     public class SelfDiagnosticsEventListenerTest
     {
         private const string Ellipses = "...\n";
@@ -22,7 +29,7 @@
         public void SelfDiagnosticsEventListener_EventSourceSetup_LowerSeverity()
         {
             var fileHandlerMock = new Mock<MemoryMappedFileHandler>();
-            var listener = new SelfDiagnosticsEventListener(EventLevel.Error, fileHandlerMock.Object);
+            using var listener = new SelfDiagnosticsEventListener(EventLevel.Error, fileHandlerMock.Object);
 
             // Emitting a Warning event. Or any EventSource event with lower severity than Error.
             CoreEventSource.Log.OperationIsNullWarning();
@@ -35,7 +42,7 @@
             var fileHandlerMock = new Mock<MemoryMappedFileHandler>();
             fileHandlerMock.Setup(fileHandler => fileHandler.Write(It.IsAny<byte[]>(), It.IsAny<int>()))
                            .Verifiable();
-            var listener = new SelfDiagnosticsEventListener(EventLevel.Error, fileHandlerMock.Object);
+            using var listener = new SelfDiagnosticsEventListener(EventLevel.Error, fileHandlerMock.Object);
 
             // Emitting an Error event. Or any EventSource event with higher than or equal to to Error severity.
             CoreEventSource.Log.TypeWasNotFoundConfigurationError("NoClass");
@@ -45,9 +52,6 @@
         [Fact]
         public void SelfDiagnosticsEventListener_DateTimeGetBytes()
         {
-            var fileHandlerMock = new Mock<MemoryMappedFileHandler>();
-            var listener = new SelfDiagnosticsEventListener(EventLevel.Error, fileHandlerMock.Object);
-
             // Check DateTimeKind of Utc, Local, and Unspecified
             DateTime[] datetimes = new DateTime[]
             {
