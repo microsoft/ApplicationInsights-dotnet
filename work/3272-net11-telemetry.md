@@ -57,6 +57,9 @@ capture, not sampling. Keep all tests active and preserve the product default.
 - 2026-12-15: The Architect found the approved test-only scope coherent and recommended a draft PR.
   The Architect noted that Ubuntu `net11.0` remains unverified, the net462 gate failed, and the
   sampler override could conceal a future product sampling regression.
+- 2026-12-15: Pushed commit `2d0e511f58d2ecab843b1fdd389dd1898d5805e8` and opened draft PR
+  [#3285](https://github.com/microsoft/ApplicationInsights-dotnet/pull/3285). CI is pending. The
+  PR body records the failed Correctness gate, the Compat pass, and both approver-approved overrides.
 
 ## Learnings
 
@@ -73,6 +76,7 @@ capture, not sampling. Keep all tests active and preserve the product default.
 ## Artifacts
 
 - `work/3272-net11-telemetry.md`
+- [PR #3285](https://github.com/microsoft/ApplicationInsights-dotnet/pull/3285)
 
 ## Open
 
@@ -84,3 +88,4 @@ capture, not sampling. Keep all tests active and preserve the product default.
 - The approver approved proceeding with a draft PR despite the failed full gate. This does not
   approve merge; guardrail 15 remains active while the #3267 hold is open.
 - Ubuntu `net11.0` acceptance remains unverified until CI runs.
+- CI for [PR #3285](https://github.com/microsoft/ApplicationInsights-dotnet/pull/3285) is pending.
