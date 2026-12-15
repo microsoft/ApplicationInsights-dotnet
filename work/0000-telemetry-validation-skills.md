@@ -2,7 +2,7 @@
 
 **Branch:** wi/0000-telemetry-validation-skills
 **Issue:** none (see A1). Replace `0000` with the issue number when an approver creates the issue.
-**Status:** Complete (local commit only; not pushed; no PR)
+**Status:** Complete; pushed; draft PR open (approver override, see Progress 2026-12-15 10:27)
 **Current task:** none
 **Blocked on:** human (issue number, review, decision on the 4 product bugs)
 **Budget:** round trips n/a (overnight run), verify rounds 0/5 (no verifier run; see A24)
@@ -231,6 +231,11 @@ explores; only `check.ps1` decides.
 - 2026-12-15 10:25: Review correction (Raj): 3.x still has `MetricTelemetry`. Changed the wording of
   A7, the coverage rows, SKILL.md *Known gaps*, and the contract comments: only the per-item
   `Metrics` dictionary is gone; metric telemetry is a `not yet` gap, not "removed". No rule changed.
+- 2026-12-15 10:27: Approver override (guardrail 18), confirmed by Raj in the session: guardrail 14
+  (draft PR with no linked issue; branch keeps the `0000` placeholder), guardrail 13 (new files in
+  `.github/skills/**` and `docs/agents/**`; first push of an escalated path), and first push without a
+  verifier run. Action: push `wi/0000-telemetry-validation-skills` and open a draft PR. Date:
+  2026-12-15. The PR body has one line for this override. Merge hold (#3267) still applies.
 
 ## Learnings
 
