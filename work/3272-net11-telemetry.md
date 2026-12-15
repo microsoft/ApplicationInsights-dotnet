@@ -5,7 +5,7 @@
 **Status:** In Progress
 **Current task:** T3
 **Blocked on:** none
-**Budget:** round trips 9/10 (this task), verify rounds 2/5 (work item)
+**Budget:** round trips 10+ (approver authorized unlimited), verify rounds 2/5 (work item)
 
 ## Definition
 
@@ -60,6 +60,14 @@ capture, not sampling. Keep all tests active and preserve the product default.
 - 2026-12-15: Pushed commit `2d0e511f58d2ecab843b1fdd389dd1898d5805e8` and opened draft PR
   [#3285](https://github.com/microsoft/ApplicationInsights-dotnet/pull/3285). CI is pending. The
   PR body records the failed Correctness gate, the Compat pass, and both approver-approved overrides.
+- 2026-12-15: Tracker verified that the PR head is `4d8779404bed84500791299bcd308df48e95f5f5`
+  and that the body and closing references link #3272. Build/Test, sanity, and CodeQL checks were
+  still in progress at the last check; retry logs were not yet available. The PR is behind and
+  requires review.
+- 2026-12-15: After the normal delegation budget was reached, Raj authorized unlimited further
+  delegations for this work item so CI tracking can continue.
+- 2026-12-15: Updated the PR #3285 body to name the verified code revision `2d0e511` and state
+  that no CHANGELOG entry is needed for this test-only change.
 
 ## Learnings
 
