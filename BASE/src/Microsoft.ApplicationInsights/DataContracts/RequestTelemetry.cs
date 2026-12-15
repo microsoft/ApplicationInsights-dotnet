@@ -138,10 +138,12 @@
             get;
         }
 
+#nullable enable annotations
         /// <summary>
-        /// Gets or sets request url (optional).
+        /// Gets or sets the request URL. The default is <see langword="null"/>.
         /// </summary>
-        public Uri Url { get; set; }
+        public Uri? Url { get; set; }
+#nullable restore annotations
 
         /// <summary>
         /// Gets or sets the source for the request telemetry object. This often is a hashed instrumentation key identifying the caller.
