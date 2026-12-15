@@ -1,5 +1,6 @@
 # Exception telemetry (2.x ExceptionTelemetry and ILogger logs with an exception). Envelope name: Exception.
-# Base type: ExceptionData. Custom measurements: not checked; 3.x removed them (BreakingChanges.md).
+# Base type: ExceptionData. Custom measurements: not checked. In 3.x, ExceptionTelemetry has no Metrics
+# dictionary and TrackException has no metrics parameter (BreakingChanges.md); use TrackMetric/GetMetric.
 fields:
   - path: data/baseType
     rule: equals

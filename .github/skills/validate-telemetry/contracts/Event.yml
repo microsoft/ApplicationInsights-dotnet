@@ -1,5 +1,6 @@
 # Custom event telemetry (2.x EventTelemetry). Envelope name: Event. Base type: EventData.
-# Custom measurements: not checked; 3.x removed EventTelemetry.Metrics (BreakingChanges.md).
+# Custom measurements: not checked. In 3.x, EventTelemetry has no Metrics dictionary and TrackEvent has no
+# metrics parameter (BreakingChanges.md); numeric values go through TrackMetric/GetMetric (no contract yet).
 # Correlation is checked per scenario ('parent' in scenario.yml), because TrackEvent outside an
 # operation is valid and has no parent.
 fields:

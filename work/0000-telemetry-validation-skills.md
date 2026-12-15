@@ -65,11 +65,11 @@ scenarios fail (B4).
 | Request | responseCode | covered (200, 201) | covered (200, 500, 202) | covered (present) |
 | Request | url | covered | covered | not yet (StartOperation sets no URL) |
 | Request | custom properties | covered | covered (Activity tag) | covered |
-| Request | custom measurements | n/a (removed in 3.x) | n/a | n/a |
+| Request | custom measurements | n/a on the item (no `Metrics` dictionary in 3.x; values go to metric telemetry, see the last rows) | n/a | n/a |
 | Dependency | name, id, duration, success, resultCode, type, target | covered | covered | covered |
 | Dependency | data | covered | failing (B3) | failing (B3) |
 | Dependency | custom properties | covered | not yet | not yet |
-| Dependency | custom measurements | n/a | n/a | n/a |
+| Dependency | custom measurements | n/a on the item | n/a on the item | n/a on the item |
 | Trace (Message) | message | covered | covered | covered |
 | Trace (Message) | severityLevel | covered (Warning) | covered (Warning) | covered (Warning) |
 | Trace (Message) | custom properties | covered | covered (structured `OrderId`) | covered (structured `Iteration`) |
@@ -84,7 +84,8 @@ scenarios fail (B4).
 | All types | ai.operation.name | Request covered; children failing (B1) | Request covered; children failing (B1) | Request covered; children failing (B1) |
 | All types | ai.cloud.role, ai.cloud.roleInstance | covered (present) | covered (present) | covered (present) |
 | All types | ai.internal.sdkVersion | covered (`sha` label) | covered (`shc` label) | covered (`shw` label) |
-| Metric, Availability, PageView | all | not yet | not yet | not yet |
+| Metric (`MetricTelemetry`: `TrackMetric`, `GetMetric().TrackValue`) | name, value, namespace, custom properties | not yet | not yet | not yet |
+| Availability, PageView | all | not yet | not yet | not yet |
 
 **Deliberate-mismatch proof** (net8.0; each plant is in a VARIATION block of a new run copy; the
 templates in the repository never changed):
@@ -137,8 +138,14 @@ Each decision that I made without the human (the overnight instruction says: do 
 - **A6. Contracts are type-wide; manifests are item-specific.** A contract applies to every item that
   an expectation selects. Items that no expectation selects are not checked, except through
   `forbidUnmatched`. Reason: hosts write unparented startup logs, which is correct behavior.
-- **A7. Custom measurements** are not checked: 3.x removed `Metrics` from the item types
-  (`BreakingChanges.md`). My first template used them and did not compile.
+- **A7. Custom measurements on an item** are not checked. In 3.x, `RequestTelemetry`,
+  `DependencyTelemetry`, `EventTelemetry`, and `ExceptionTelemetry` have no `Metrics` dictionary
+  (public API; my first template used it and did not compile), and `TrackEvent`,
+  `TrackAvailability`, and `TrackException` have no `metrics` parameter (`BreakingChanges.md`).
+  Metric telemetry itself still exists in 3.x (`MetricTelemetry`, `TrackMetric`, `GetMetric`), and
+  `BreakingChanges.md` recommends `TrackMetric()` for these values. No scenario covers metric
+  telemetry yet (Coverage: `not yet`). Corrected on 2026-12-15 after review: the first text said
+  "3.x removed `Metrics` from the item types", which could be read as "metric telemetry is gone".
 - **A8. Exception `problemId`.** The type contract requires `present`. The console manifest also
   requires the exact value that the app sets, because 2.x sent it unchanged. That rule fails (B2).
 - **A9. Correlation rule on Event** is in the manifests only, not in `Event.yml`, because `TrackEvent`
@@ -207,7 +214,7 @@ explores; only `check.ps1` decides.
   (`8f3bf7bd`). Read governance, design, and the repo profile.
 - 22:00: mock-ingestion written and smoke-tested (gzip batch, echo, shutdown).
 - 22:02: Console spike: the exporter accepts an `http://localhost` ingestion endpoint; 16 envelopes.
-  Found the NU1903 restore failure (A14) and the removed `Metrics` API (A7).
+  Found the NU1903 restore failure (A14) and that the item types have no `Metrics` dictionary (A7).
 - 22:05: `check.ps1`, contracts, console manifest, `run.ps1`. Console net8.0 end to end: exit 1 (B1, B2).
 - 22:08: Console net10.0, net11.0, net462. net11.0 lost all log-based items (B4).
 - 22:10: B4 probe through a VARIATION block: logger enabled;
@@ -221,6 +228,9 @@ explores; only `check.ps1` decides.
 - 22:15: Released 3.2.0 in package mode: same result as this branch. Bad-input tests of `check.ps1`
   (missing file, bad indentation, empty capture: exit 1).
 - 22:16: SKILL.md, CI note, this record. Temporary run folders deleted. Local commit.
+- 2026-12-15 10:25: Review correction (Raj): 3.x still has `MetricTelemetry`. Changed the wording of
+  A7, the coverage rows, SKILL.md *Known gaps*, and the contract comments: only the per-item
+  `Metrics` dictionary is gone; metric telemetry is a `not yet` gap, not "removed". No rule changed.
 
 ## Learnings
 

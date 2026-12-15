@@ -1,5 +1,6 @@
 # Dependency telemetry (2.x DependencyTelemetry). Envelope name: RemoteDependency. Base type: RemoteDependencyData.
-# Custom measurements: not checked. 3.x removed DependencyTelemetry.Metrics (BreakingChanges.md).
+# Custom measurements: not checked. In 3.x, DependencyTelemetry has no Metrics dictionary (public API);
+# numeric values go through TrackMetric/GetMetric (MetricTelemetry, Metric envelopes, no contract yet).
 fields:
   - path: data/baseType
     rule: equals

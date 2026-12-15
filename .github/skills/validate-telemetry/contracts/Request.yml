@@ -1,5 +1,6 @@
 # Request telemetry (2.x RequestTelemetry). Envelope name: Request. Base type: RequestData.
-# Custom measurements: not checked. 3.x removed RequestTelemetry.Metrics (BreakingChanges.md).
+# Custom measurements: not checked. In 3.x, RequestTelemetry has no Metrics dictionary (public API);
+# numeric values go through TrackMetric/GetMetric (MetricTelemetry, Metric envelopes, no contract yet).
 # url is optional here because TrackRequest without a URL is valid; scenarios that set a URL require it.
 fields:
   - path: data/baseType

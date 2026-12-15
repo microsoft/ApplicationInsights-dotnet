@@ -174,7 +174,11 @@ anything else.
 
 ## Known gaps
 
-- Custom measurements are not checked: 3.x removed `Metrics` from the telemetry item types
-  (`BreakingChanges.md`).
-- Metric, availability, and page view envelopes have no contract yet.
+- Metric telemetry is not checked yet. 3.x keeps `MetricTelemetry`, `TrackMetric`, and `GetMetric`,
+  but no scenario calls them and there is no `contracts/Metric.yml`. This is the next gap to close.
+- Custom measurements on an item are not checked. In 3.x, `RequestTelemetry`, `DependencyTelemetry`,
+  `EventTelemetry`, and `ExceptionTelemetry` have no `Metrics` dictionary, and `TrackEvent` and
+  `TrackException` have no `metrics` parameter (`BreakingChanges.md`). Numeric values go through
+  metric telemetry instead.
+- Availability and page view envelopes have no contract yet.
 - Classic ASP.NET (`WEB/`) and NLog have no scenario yet.
