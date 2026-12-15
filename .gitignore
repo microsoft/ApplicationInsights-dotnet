@@ -189,3 +189,6 @@ node_modules/
 **/wwwroot/lib
 /Msbuild.*
 **/Nuget.exe
+
+# Python bytecode (agent workflow triage scripts)
+**/__pycache__/

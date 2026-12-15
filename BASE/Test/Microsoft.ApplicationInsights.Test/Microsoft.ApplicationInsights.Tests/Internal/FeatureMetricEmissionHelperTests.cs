@@ -32,10 +32,12 @@ namespace Microsoft.ApplicationInsights
             Assert.NotSame(helper1, helper3);
         }
 
-        [Fact]
-        public void ReportsFeaturesSeen()
+        [Theory]
+        [InlineData("unknown")]
+        [InlineData("vm")]
+        public void ReportsFeaturesSeen(string resourceProvider)
         {
-            using var helper1 = FeatureMetricEmissionHelper.GetOrCreate("a", "b");
+            using var helper1 = new FeatureMetricEmissionHelper("a", "b", resourceProvider);
 
             var metric = helper1.GetFeatureStatsbeat();
 
@@ -50,7 +52,7 @@ namespace Microsoft.ApplicationInsights
             var tags = metric.Tags.ToArray().ToDictionary(v => v.Key, v => v.Value);
 
             Assert.Equal(1, metric.Value);
-            AssertKey("rp", "unknown", tags);
+            AssertKey("rp", resourceProvider, tags);
             AssertKey("attach", "Manual", tags);
             AssertKey("cikey", "a", tags);
             AssertKey("feature", (ulong)1 + 32, tags); // == TrackEvent + TrackDependency

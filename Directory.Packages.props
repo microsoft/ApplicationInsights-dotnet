@@ -47,6 +47,7 @@
     ==============================================================================
     MICROSOFT.EXTENSIONS PACKAGES
     Most packages on 10.0.2; Microsoft.Extensions.Options on 10.0.10
+    Test.props overrides these versions for .NET 11 tests and test apps.
     ==============================================================================
   -->
 

@@ -1,5 +1,17 @@
 # AGENTS.md
 
+## Agent governance
+
+AI agents that work **on this repository** follow
+[`.github/copilot-instructions.md`](.github/copilot-instructions.md). The agents of the agent workflow are JARVIS,
+Architect, Coder, Correctness verifier, Compat verifier, Tracker, and Triage.
+Start there. Project facts are in [`docs/design.md`](docs/design.md). The repo profile, with the path
+scope and the files that agents must never change, is
+[`docs/agents/profiles/ApplicationInsights-dotnet.md`](docs/agents/profiles/ApplicationInsights-dotnet.md).
+
+The rest of this file describes the repository and the `skills/applicationinsights-setup` skill,
+which is a product deliverable for customers. It is not agent governance for this repository.
+
 ## Overview
 
 This is the .NET SDK for Azure Monitor / Application Insights, built on OpenTelemetry. It provides the `Microsoft.ApplicationInsights` family of NuGet packages for instrumenting .NET applications with distributed tracing, metrics, and logging.
