@@ -1,0 +1,106 @@
+# Scenario manifest: console. Read by run.ps1 (build and run settings) and check.ps1 (expectations).
+# Change an expectation only when the template changes. Never change one to make a run pass.
+scenario: console
+description: Microsoft.ApplicationInsights with TelemetryConfiguration.CreateDefault() and TelemetryClient.
+project: ValidateConsole.csproj
+frameworks: [net8.0, net10.0, net11.0, net462]
+run:
+  mode: exit
+  timeoutSeconds: 120
+
+# These types must have no item that no expectation selects.
+forbidUnmatched: [Request, RemoteDependency, Message, Exception, Event]
+
+expect:
+  - id: process-order
+    type: Request
+    count: 1
+    where:
+      - { path: data/baseData/name, rule: equals, value: ProcessOrder }
+    fields:
+      - { path: data/baseData/url, rule: equals, value: 'http://validate.local/orders/42' }
+      - { path: data/baseData/responseCode, rule: equals, value: '200' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }
+      - { path: tags/ai.operation.parentId, rule: absent }
+      - { path: tags/ai.internal.sdkVersion, rule: pattern, value: ':sha[0-9]' }
+
+  - id: manual-request
+    type: Request
+    count: 1
+    where:
+      - { path: data/baseData/name, rule: equals, value: ManualRequest }
+    fields:
+      - { path: data/baseData/url, rule: equals, value: 'http://validate.local/manual' }
+      - { path: data/baseData/responseCode, rule: equals, value: '201' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: data/baseData/duration, rule: equals, value: '00:00:00.0400000' }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ManualRequest }
+      - { path: tags/ai.operation.parentId, rule: absent }
+
+  - id: sql-dependency
+    type: RemoteDependency
+    count: 1
+    parent: process-order
+    where:
+      - { path: data/baseData/type, rule: equals, value: SQL }
+    fields:
+      - { path: data/baseData/name, rule: equals, value: GetOrders }
+      - { path: data/baseData/target, rule: equals, value: validate-db }
+      - { path: data/baseData/data, rule: equals, value: 'SELECT * FROM Orders WHERE Id = 42' }
+      - { path: data/baseData/resultCode, rule: equals, value: '0' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: data/baseData/duration, rule: equals, value: '00:00:00.0250000' }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }
+
+  - id: http-dependency
+    type: RemoteDependency
+    count: 1
+    parent: process-order
+    where:
+      - { path: data/baseData/type, rule: equals, value: Http }
+    fields:
+      - { path: data/baseData/name, rule: equals, value: 'GET /echo/console' }
+      - { path: data/baseData/target, rule: pattern, value: '^localhost:[0-9]+$' }
+      - { path: data/baseData/data, rule: pattern, value: '^http://localhost:[0-9]+/echo/console\?' }
+      - { path: data/baseData/resultCode, rule: equals, value: '200' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }
+
+  - id: order-event
+    type: Event
+    count: 1
+    parent: process-order
+    where:
+      - { path: data/baseData/name, rule: equals, value: OrderProcessed }
+    fields:
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }
+
+  - id: warning-trace
+    type: Message
+    count: 1
+    parent: process-order
+    where:
+      - { path: data/baseData/message, rule: equals, value: 'validate-telemetry trace from console' }
+    fields:
+      - { path: data/baseData/severityLevel, rule: equals, value: Warning }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }
+
+  - id: handled-exception
+    type: Exception
+    count: 1
+    parent: process-order
+    where:
+      - { path: data/baseData/exceptions/0/typeName, rule: equals, value: System.InvalidOperationException }
+    fields:
+      - { path: data/baseData/exceptions/0/message, rule: equals, value: 'validate-telemetry handled exception' }
+      - { path: data/baseData/severityLevel, rule: equals, value: Error }
+      # Program.cs sets ExceptionTelemetry.ProblemId explicitly; 2.x sent it unchanged.
+      - { path: data/baseData/problemId, rule: equals, value: validate-telemetry-problem }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: console }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessOrder }

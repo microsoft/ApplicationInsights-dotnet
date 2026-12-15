@@ -1,0 +1,13 @@
+# Custom event telemetry (2.x EventTelemetry). Envelope name: Event. Base type: EventData.
+# Custom measurements: not checked; 3.x removed EventTelemetry.Metrics (BreakingChanges.md).
+# Correlation is checked per scenario ('parent' in scenario.yml), because TrackEvent outside an
+# operation is valid and has no parent.
+fields:
+  - path: data/baseType
+    rule: equals
+    value: EventData
+  - path: data/baseData/ver
+    rule: equals
+    value: '2'
+  - path: data/baseData/name
+    rule: present

@@ -1,0 +1,17 @@
+# Trace telemetry (2.x TraceTelemetry and ILogger logs without an exception). Envelope name: Message.
+# Base type: MessageData.
+fields:
+  - path: data/baseType
+    rule: equals
+    value: MessageData
+  - path: data/baseData/ver
+    rule: equals
+    value: '2'
+  - path: data/baseData/message
+    rule: present
+  - path: data/baseData/severityLevel
+    rule: pattern
+    value: '^(Verbose|Information|Warning|Error|Critical)$'
+  # Correlation: every trace is a child of its request or StartOperation item.
+  - rule: parent
+    of: [Request, RemoteDependency]

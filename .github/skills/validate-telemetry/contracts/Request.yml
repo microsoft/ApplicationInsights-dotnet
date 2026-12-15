@@ -1,0 +1,27 @@
+# Request telemetry (2.x RequestTelemetry). Envelope name: Request. Base type: RequestData.
+# Custom measurements: not checked. 3.x removed RequestTelemetry.Metrics (BreakingChanges.md).
+# url is optional here because TrackRequest without a URL is valid; scenarios that set a URL require it.
+fields:
+  - path: data/baseType
+    rule: equals
+    value: RequestData
+  - path: data/baseData/ver
+    rule: equals
+    value: '2'
+  - path: data/baseData/id
+    rule: pattern
+    value: '^[0-9a-f]{16}$'
+  - path: data/baseData/name
+    rule: present
+  - path: data/baseData/duration
+    rule: pattern
+    value: '^(\d+\.)?\d{2}:\d{2}:\d{2}(\.\d{1,7})?$'
+  - path: data/baseData/success
+    rule: pattern
+    value: '^(true|false)$'
+  - path: data/baseData/responseCode
+    rule: present
+  - path: data/baseData/url
+    rule: pattern
+    value: '^https?://'
+    optional: true

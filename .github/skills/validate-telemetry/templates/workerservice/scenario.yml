@@ -1,0 +1,63 @@
+# Scenario manifest: workerservice. Read by run.ps1 (build and run settings) and check.ps1 (expectations).
+# Change an expectation only when the template changes. Never change one to make a run pass.
+scenario: workerservice
+description: Microsoft.ApplicationInsights.WorkerService with a background loop in StartOperation, HttpClient, ILogger, and an exception.
+project: ValidateWorker.csproj
+frameworks: [net8.0, net10.0, net11.0]
+run:
+  mode: exit
+  timeoutSeconds: 120
+
+# These types must have no item that no expectation selects. Message is not in the list, because the
+# host writes Information logs (for example "Application started") outside any operation.
+forbidUnmatched: [Request, RemoteDependency, Exception, Event]
+
+expect:
+  - id: batch-request
+    type: Request
+    count: 3
+    where:
+      - { path: data/baseData/name, rule: equals, value: ProcessBatch }
+    fields:
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: workerservice }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessBatch }
+      - { path: tags/ai.operation.parentId, rule: absent }
+      - { path: tags/ai.internal.sdkVersion, rule: pattern, value: ':shw[0-9]' }
+
+  - id: echo-dependency
+    type: RemoteDependency
+    count: 3
+    parent: batch-request
+    where:
+      - { path: data/baseData/type, rule: equals, value: Http }
+    fields:
+      - { path: data/baseData/name, rule: equals, value: 'GET /echo/workerservice' }
+      - { path: data/baseData/target, rule: pattern, value: '^localhost:[0-9]+$' }
+      - { path: data/baseData/data, rule: pattern, value: '^http://localhost:[0-9]+/echo/workerservice\?iteration=[123]$' }
+      - { path: data/baseData/resultCode, rule: equals, value: '200' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessBatch }
+
+  - id: iteration-trace
+    type: Message
+    count: 3
+    parent: batch-request
+    where:
+      - { path: data/baseData/message, rule: pattern, value: '^validate-telemetry trace from worker [123]$' }
+    fields:
+      - { path: data/baseData/severityLevel, rule: equals, value: Warning }
+      - { path: data/baseData/properties/Iteration, rule: pattern, value: '^[123]$' }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessBatch }
+
+  - id: worker-exception
+    type: Exception
+    count: 1
+    parent: batch-request
+    where:
+      - { path: data/baseData/exceptions/0/typeName, rule: equals, value: System.InvalidOperationException }
+    fields:
+      - { path: data/baseData/exceptions/0/message, rule: equals, value: 'validate-telemetry worker exception' }
+      - { path: data/baseData/severityLevel, rule: equals, value: Error }
+      - { path: data/baseData/properties/Iteration, rule: equals, value: '3' }
+      - { path: tags/ai.operation.name, rule: equals, value: ProcessBatch }

@@ -1,0 +1,24 @@
+# Exception telemetry (2.x ExceptionTelemetry and ILogger logs with an exception). Envelope name: Exception.
+# Base type: ExceptionData. Custom measurements: not checked; 3.x removed them (BreakingChanges.md).
+fields:
+  - path: data/baseType
+    rule: equals
+    value: ExceptionData
+  - path: data/baseData/ver
+    rule: equals
+    value: '2'
+  - path: data/baseData/exceptions/0/typeName
+    rule: present
+  - path: data/baseData/exceptions/0/message
+    rule: present
+  # Stack: the parsed frames, or the raw stack when the exporter could not parse it.
+  - rule: present
+    anyOf: [data/baseData/exceptions/0/parsedStack/0/method, data/baseData/exceptions/0/stack]
+  - path: data/baseData/severityLevel
+    rule: pattern
+    value: '^(Verbose|Information|Warning|Error|Critical)$'
+  - path: data/baseData/problemId
+    rule: present
+  # Correlation: every exception is a child of its request or StartOperation item.
+  - rule: parent
+    of: [Request, RemoteDependency]
