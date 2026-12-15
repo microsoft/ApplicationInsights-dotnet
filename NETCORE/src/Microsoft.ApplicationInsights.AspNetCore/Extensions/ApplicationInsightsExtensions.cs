@@ -17,6 +17,7 @@
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Options;
     using OpenTelemetry;
+    using OpenTelemetry.Instrumentation.AspNetCore;
     using OpenTelemetry.Logs;
     using OpenTelemetry.Metrics;
     using OpenTelemetry.Resources;
@@ -161,7 +162,11 @@
                             })
                             .AddProcessor<ActivityFilterProcessor>()
                             .AddProcessor(sp =>
-                                new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context)));
+                                new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteResolver.Resolve)));
+
+            // Lets telemetry inside a request resolve the request route before the request ends (operation name).
+            // PostConfigure, so that an EnrichWithHttpRequest that the application sets is kept and still runs.
+            builder.Services.PostConfigure<AspNetCoreTraceInstrumentationOptions>(HttpRouteResolver.AddEnrichment);
 
             // Register ActivityFilterProcessor in DI
             builder.Services.AddSingleton<ActivityFilterProcessor>();
@@ -169,7 +174,7 @@
             builder.Services.ConfigureOpenTelemetryLoggerProvider((sp, loggerBuilder) =>
             {
                 loggerBuilder.AddProcessor(
-                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context));
+                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteResolver.Resolve));
             });
 
             builder.WithMetrics(b => b.AddHttpClientAndServerMetrics());

@@ -726,5 +726,32 @@ namespace Microsoft.ApplicationInsights
         }
 
         #endregion
+
+        #region Operation name inside StartOperation
+
+        [Fact]
+        public void StartOperation_ChildTelemetry_GetsOperationName()
+        {
+            using (this.telemetryClient.StartOperation<RequestTelemetry>("ProcessOrder"))
+            {
+                this.telemetryClient.TrackDependency("SQL", "db", "GetOrders", "SELECT 1", DateTimeOffset.UtcNow, TimeSpan.FromMilliseconds(5), "0", true);
+                this.telemetryClient.TrackTrace("inside the operation");
+                this.telemetryClient.TrackEvent("OrderProcessed");
+                this.telemetryClient.TrackException(new InvalidOperationException("inside the operation"));
+            }
+
+            this.telemetryClient.Flush();
+
+            var dependency = this.activityItems.Single(a => a.DisplayName == "GetOrders");
+            Assert.Equal("ProcessOrder", dependency.GetTagItem("microsoft.operation_name"));
+
+            var request = this.activityItems.Single(a => a.DisplayName == "ProcessOrder");
+            Assert.Null(request.GetTagItem("microsoft.operation_name"));
+
+            Assert.Equal(3, this.logItems.Count);
+            Assert.All(this.logItems, log => Assert.Contains(log.Attributes, a => a.Key == "microsoft.operation_name" && (string)a.Value == "ProcessOrder"));
+        }
+
+        #endregion
     }
 }

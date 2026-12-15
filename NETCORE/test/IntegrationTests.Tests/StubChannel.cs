@@ -191,7 +191,10 @@ namespace IntegrationTests.Tests
         string Name,
         string OperationId,
         string? OperationParentId,
-        IReadOnlyDictionary<string, string> Properties);
+        IReadOnlyDictionary<string, string> Properties)
+    {
+        public string? OperationName { get; init; }
+    }
 
     internal sealed record RequestTelemetryEnvelope(
         string Name,
@@ -336,24 +339,33 @@ namespace IntegrationTests.Tests
             {
                 case "RequestData":
                     envelope = ParseRequestTelemetry(baseData, name, operationId, operationParentId, properties);
-                    return envelope != null;
+                    break;
 
                 case "ExceptionData":
                     envelope = ParseExceptionTelemetry(baseData, name, operationId, operationParentId, properties);
-                    return envelope != null;
+                    break;
 
                 case "MessageData":
                     envelope = ParseTraceTelemetry(baseData, name, operationId, operationParentId, properties);
-                    return envelope != null;
+                    break;
 
                 case "RemoteDependencyData":
                     envelope = ParseDependencyTelemetry(baseData, name, operationId, operationParentId, properties);
-                    return envelope != null;
+                    break;
 
                 default:
                     envelope = null;
                     return false;
             }
+
+            if (envelope == null)
+            {
+                return false;
+            }
+
+            tags.TryGetValue("ai.operation.name", out var operationName);
+            envelope = envelope with { OperationName = operationName };
+            return true;
         }
 
         private static RequestTelemetryEnvelope? ParseRequestTelemetry(

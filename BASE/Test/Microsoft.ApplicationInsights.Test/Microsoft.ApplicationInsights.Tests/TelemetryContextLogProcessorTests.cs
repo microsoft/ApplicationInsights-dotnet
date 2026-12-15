@@ -517,7 +517,100 @@ namespace Microsoft.ApplicationInsights.Processors
 
         #endregion
 
+        #region Operation name of the enclosing operation
+
+        [Fact]
+        public void OnEnd_LogInsideRequest_GetsRequestOperationName()
+        {
+            using var source = CreateListenedActivitySource(out var listener);
+            using (listener)
+            using (var request = source.StartActivity("ProcessOrder", ActivityKind.Server))
+            using (var dependency = source.StartActivity("GetOrders", ActivityKind.Client))
+            {
+                var processor = new TelemetryContextLogProcessor(new TelemetryContext());
+                var logRecord = CreateLogRecord();
+                logRecord.SpanId = dependency.SpanId;
+                processor.OnEnd(logRecord);
+
+                AssertAttributeValue("ProcessOrder", logRecord, SemanticConventions.AttributeMicrosoftOperationName);
+            }
+        }
+
+        [Fact]
+        public void OnEnd_LogOfAnotherSpan_GetsNoOperationName()
+        {
+            using var source = CreateListenedActivitySource(out var listener);
+            using (listener)
+            using (var request = source.StartActivity("ProcessOrder", ActivityKind.Server))
+            {
+                var processor = new TelemetryContextLogProcessor(new TelemetryContext());
+                var logRecord = CreateLogRecord();
+                logRecord.SpanId = ActivitySpanId.CreateRandom();
+                processor.OnEnd(logRecord);
+
+                Assert.Null(logRecord.Attributes);
+            }
+        }
+
+        [Fact]
+        public void OnEnd_LogInsideRequest_DoesNotChangeFrozenSnapshot()
+        {
+            var context = new TelemetryContext();
+            context.User.Id = "user-1";
+            var processor = new TelemetryContextLogProcessor(context);
+            ForceWarmupComplete(processor);
+            var frozenAttrs = GetFrozenAttributes(processor);
+            Assert.Single(frozenAttrs);
+
+            using var source = CreateListenedActivitySource(out var listener);
+            using (listener)
+            using (var request = source.StartActivity("ProcessOrder", ActivityKind.Server))
+            {
+                var logRecord = CreateLogRecord();
+                logRecord.SpanId = request.SpanId;
+                processor.OnEnd(logRecord);
+
+                AssertAttributeValue("user-1", logRecord, SemanticConventions.AttributeEnduserPseudoId);
+                AssertAttributeValue("ProcessOrder", logRecord, SemanticConventions.AttributeMicrosoftOperationName);
+                Assert.Single(GetFrozenAttributes(processor));
+            }
+        }
+
+        [Fact]
+        public void OnEnd_ClientContextOperationName_WinsOverEnclosingRequest()
+        {
+            var context = new TelemetryContext();
+            context.Operation.Name = "FromContext";
+
+            using var source = CreateListenedActivitySource(out var listener);
+            using (listener)
+            using (var request = source.StartActivity("ProcessOrder", ActivityKind.Server))
+            {
+                var processor = new TelemetryContextLogProcessor(context);
+                var logRecord = CreateLogRecord();
+                logRecord.SpanId = request.SpanId;
+                processor.OnEnd(logRecord);
+
+                AssertAttributeValue("FromContext", logRecord, SemanticConventions.AttributeMicrosoftOperationName);
+                Assert.Single(logRecord.Attributes, a => a.Key == SemanticConventions.AttributeMicrosoftOperationName);
+            }
+        }
+
+        #endregion
+
         #region Helpers
+
+        private static ActivitySource CreateListenedActivitySource(out ActivityListener listener)
+        {
+            var source = new ActivitySource("Test.TelemetryContextLogProcessor." + Guid.NewGuid().ToString("N"));
+            listener = new ActivityListener
+            {
+                ShouldListenTo = s => s.Name == source.Name,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            };
+            ActivitySource.AddActivityListener(listener);
+            return source;
+        }
 
         private static LogRecord CreateLogRecord()
         {
