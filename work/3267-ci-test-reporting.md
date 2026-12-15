@@ -120,6 +120,8 @@ for #3267 (2026-12-04, and again for the artifact-name change on 2026-12-05).
   the CI fix, and the #3272 quarantine with this record. The file contents match the previous head
   `d9792905` plus this record. This record is now pushed: overrides belong in the work record
   (guardrail 18), so the earlier decision to keep it local is reversed.
+- 2026-12-14: Approver rajkumar-rangaraj removed the eight #3272 entries from the *Quarantined
+  tests* list in `.github/skills/build-test-full/SKILL.md`. The list is back to *(none)*, as in main.
 
 ## Learnings
 
