@@ -46,9 +46,9 @@ That copy was deleted. It is not committed.
 
 | Id | Bug | Scope | Suspected related issue |
 |---|---|---|---|
-| B1 | Child items (dependency, trace, event, exception) have no `ai.operation.name` tag. 2.x copied the operation name to every item in the operation (`OperationCorrelationTelemetryInitializer`). | all scenarios, all frameworks, also released 3.2.0 | none found; new issue suggested |
-| B2 | `ExceptionTelemetry.ProblemId` that the app sets is lost; the envelope has the exporter-computed value. | console (`TrackException(ExceptionTelemetry)`) | #3167 (closed, stale); `TODO` in `TelemetryClient.TrackException` |
-| B3 | AspNetCore and WorkerService redact the query string of outgoing HTTP dependency URLs (`?order=Redacted` on net8.0, `?*` on net10.0 and net11.0), although the shim intends to turn redaction off. The shim sets config keys `HTTPCLIENT_DISABLE_URL_QUERY_REDACTION` and `ASPNETCORE_DISABLE_URL_QUERY_REDACTION`; OpenTelemetry.Instrumentation.Http and .AspNetCore 1.19.0 read `OTEL_DOTNET_EXPERIMENTAL_HTTPCLIENT_DISABLE_URL_QUERY_REDACTION` and `OTEL_DOTNET_EXPERIMENTAL_ASPNETCORE_DISABLE_URL_QUERY_REDACTION`. On .NET 9+ the runtime `System.Net.Http` also redacts (`?*`). | aspnetcore, workerservice, all frameworks | none found; new issue suggested |
+| B1 | Child items (dependency, trace, event, exception) have no `ai.operation.name` tag. 2.x copied the operation name to every item in the operation (`OperationCorrelationTelemetryInitializer`). | all scenarios, all frameworks, also released 3.2.0 | #3277 (filed 2026-12-15) |
+| B2 | `ExceptionTelemetry.ProblemId` that the app sets is lost; the envelope has the exporter-computed value. | console (`TrackException(ExceptionTelemetry)`) | #3278 (filed 2026-12-15); related #3167 |
+| B3 | AspNetCore and WorkerService redact the query string of outgoing HTTP dependency URLs (`?order=Redacted` on net8.0, `?*` on net10.0 and net11.0), although the shim intends to turn redaction off. The shim sets config keys `HTTPCLIENT_DISABLE_URL_QUERY_REDACTION` and `ASPNETCORE_DISABLE_URL_QUERY_REDACTION`; OpenTelemetry.Instrumentation.Http and .AspNetCore 1.19.0 read `OTEL_DOTNET_EXPERIMENTAL_HTTPCLIENT_DISABLE_URL_QUERY_REDACTION` and `OTEL_DOTNET_EXPERIMENTAL_ASPNETCORE_DISABLE_URL_QUERY_REDACTION`. On .NET 9+ the runtime `System.Net.Http` also redacts (`?*`). | aspnetcore, workerservice, all frameworks | #3279 (filed 2026-12-15) |
 | B4 | On .NET 11, every log record written inside an Activity is dropped: `ILogger` traces and exceptions, and `TelemetryClient.TrackTrace`, `TrackEvent`, `TrackException`. Logs outside an Activity (`Microsoft.Hosting.Lifetime`) arrive. With `EnableTraceBasedLogsSampler = false` (in a VARIATION block) the net11.0 console capture is the same as net8.0. | all scenarios, net11.0 only | #3272 (same symptom; this localizes the cause) |
 
 **Coverage** (scenario × type × field). `covered` = the rule passes on net8.0 and net10.0 (and net462
@@ -236,6 +236,14 @@ explores; only `check.ps1` decides.
   `.github/skills/**` and `docs/agents/**`; first push of an escalated path), and first push without a
   verifier run. Action: push `wi/0000-telemetry-validation-skills` and open a draft PR. Date:
   2026-12-15. The PR body has one line for this override. Merge hold (#3267) still applies.
+- 2026-12-15 10:55: Exporter check (Azure.Monitor.OpenTelemetry.Exporter 1.10.0 and `main`):
+  - B1: the exporter computes `ai.operation.name` only for request spans. For dependency spans and log
+    records it reads only the `microsoft.operation_name` override attribute (added for the shim in
+    Azure/azure-sdk-for-net#54023). It does not inherit from the parent. So B1 is a shim gap.
+  - B2: the exporter always computes `ProblemId` (`TelemetryExceptionData`) and has no override
+    attribute. Also, the shim writes metadata into the caller's own `Exception.Data`. Genuine.
+- 2026-12-15 10:58: Raj approved the exact title, body, and labels of three issues (guardrail 14).
+  Created #3277 (B1), #3278 (B2), #3279 (B3). Raj decided: no issue in Azure/azure-sdk-for-net.
 
 ## Learnings
 
@@ -312,8 +320,8 @@ exporter drops it. This matches the missing traces and request-scoped logs in #3
 ## Open
 
 - **Issue number** (A1) and approver confirmation of the governance-path override (A3).
-- **Issues for B1, B2, B3** (no tracking issue found), and the B4 evidence for #3272. Agents must not
-  do this (guardrail 14). An approver decides.
+- **Issues for B1, B2, B3:** filed as #3277, #3278, #3279 (approved 2026-12-15). Still open: the B4
+  evidence for #3272 (an approver decides).
 - **NU1903 on `main`** (A14): the `restore` step of the fast gate fails today because of the
   transitive `System.Text.Json` 10.0.10. A dependency update in `Directory.Packages.props` needs an
   approver.
