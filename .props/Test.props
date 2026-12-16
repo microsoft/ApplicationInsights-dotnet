@@ -17,12 +17,6 @@
     <PackageVersion Update="Microsoft.Extensions.Options" Version="11.0.0" />
   </ItemGroup>
 
-  <!-- OpenTelemetry 1.22.0 has no net8.0 assets. That target uses its .NET Standard dependencies, which require
-       Microsoft.Extensions 11.x, so direct references must not pin an older version. -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
-    <PackageVersion Update="Microsoft.Extensions.Options" Version="11.0.0" />
-  </ItemGroup>
-
   <PropertyGroup>
     <!-- Our test matrix includes supported and legacy versions of .NET
           - net4.5.2 (EoL April 2022)
