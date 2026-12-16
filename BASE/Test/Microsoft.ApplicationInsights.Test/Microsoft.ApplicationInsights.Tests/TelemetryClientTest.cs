@@ -1207,6 +1207,47 @@ namespace Microsoft.ApplicationInsights
             Assert.True(this.logItems.Count > 0, "Log should be collected");
         }
 
+        [Fact]
+        public void TrackExceptionWithProblemIdSendsProblemIdOverrideAttribute()
+        {
+            var telemetry = new ExceptionTelemetry(new InvalidOperationException("Test")) { ProblemId = "my-problem" };
+
+            this.telemetryClient.TrackException(telemetry);
+            this.telemetryClient.Flush();
+
+            var logRecord = Assert.Single(this.logItems);
+            Assert.Contains(logRecord.Attributes, a => a.Key == "microsoft.exception.problem_id" && (string)a.Value == "my-problem");
+            Assert.False(telemetry.Properties.ContainsKey("microsoft.exception.problem_id"));
+        }
+
+        [Fact]
+        public void TrackExceptionWithoutProblemIdSendsNoProblemIdAttribute()
+        {
+            this.telemetryClient.TrackException(new ExceptionTelemetry(new InvalidOperationException("Test")));
+            this.telemetryClient.Flush();
+
+            var logRecord = Assert.Single(this.logItems);
+            Assert.DoesNotContain(logRecord.Attributes, a => a.Key == "microsoft.exception.problem_id");
+        }
+
+        [Fact]
+        public void TrackExceptionDoesNotChangeTheDataOfTheCallerException()
+        {
+            var exception = new InvalidOperationException("Test");
+            var telemetry = new ExceptionTelemetry(exception)
+            {
+                ProblemId = "my-problem",
+                SeverityLevel = SeverityLevel.Critical,
+                Message = "custom message",
+            };
+
+            this.telemetryClient.TrackException(telemetry);
+            this.telemetryClient.Flush();
+
+            Assert.Empty(exception.Data);
+            Assert.Same(exception, Assert.Single(this.logItems).Exception);
+        }
+
         #endregion
 
         #region TrackRequest

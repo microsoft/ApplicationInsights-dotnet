@@ -185,6 +185,12 @@
         public const string AttributeMicrosoftOperationName = "microsoft.operation_name";
 
         /// <summary>
+        /// Override attribute for the problem id of exception telemetry (<c>ExceptionTelemetry.ProblemId</c>).
+        /// When present, takes precedence over the problem id that the exporter computes.
+        /// </summary>
+        public const string AttributeMicrosoftExceptionProblemId = "microsoft.exception.problem_id";
+
+        /// <summary>
         /// Override attribute for dependency result code field.
         /// When present, takes precedence over computed result code from semantic conventions.
         /// </summary>

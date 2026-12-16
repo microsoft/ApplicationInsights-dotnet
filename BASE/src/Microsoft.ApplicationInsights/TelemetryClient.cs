@@ -467,7 +467,6 @@
         public void TrackException(ExceptionTelemetry telemetry)
         {
             this.Configuration.FeatureReporter?.MarkFeatureInUse(StatsbeatFeatures.TrackException);
-            // TODO investigate how problem id, custom message, etc should appear in portal
             if (telemetry == null)
             {
                 var exception = new InvalidOperationException(Utils.PopulateRequiredStringValue(null, "message", typeof(ExceptionTelemetry).FullName));
@@ -480,7 +479,7 @@
             var mergedProperties = EnsureMutable(telemetry.Properties);
             ApplyContextToProperties(telemetry.Context, mergedProperties);
 
-            var state = new DictionaryLogState(telemetry.Context, mergedProperties, reconstructedException.Message);
+            var state = new DictionaryLogState(telemetry.Context, mergedProperties, reconstructedException.Message, telemetry.ProblemId);
             var logLevel = GetLogLevel(telemetry.SeverityLevel ?? SeverityLevel.Error);
             this.Logger.Log(logLevel, 0, state, reconstructedException, (s, ex) => s.Message);
         }
@@ -1191,7 +1190,8 @@
         }
 
         /// <summary>
-        /// Reconstructs a complete Exception from ExceptionTelemetry, including inner exceptions, stack frames, and metadata.
+        /// Reconstructs a complete Exception from ExceptionTelemetry, including inner exceptions and stack frames.
+        /// When the telemetry has an Exception, that object is returned unchanged.
         /// </summary>
         /// <param name="telemetry">The exception telemetry to convert.</param>
         /// <returns>A reconstructed Exception with all diagnostic details.</returns>
@@ -1226,9 +1226,6 @@
                 rootException = new Exception(telemetry.Message ?? "<no message>");
 #pragma warning restore CA2201
             }
-
-            // Enrich the exception with metadata
-            EnrichExceptionWithMetadata(rootException, telemetry);
 
             return rootException;
         }
@@ -1277,54 +1274,6 @@
             }
 
             return innerException; // This is now the outermost exception
-        }
-
-        /// <summary>
-        /// Enriches an exception with metadata from ExceptionTelemetry.
-        /// </summary>
-        /// <param name="exception">The exception to enrich.</param>
-        /// <param name="telemetry">The telemetry containing metadata.</param>
-        private static void EnrichExceptionWithMetadata(Exception exception, ExceptionTelemetry telemetry)
-        {
-            if (exception == null || telemetry == null)
-            {
-                return;
-            }
-
-            // Store metadata in Exception.Data
-            try
-            {
-                if (!string.IsNullOrEmpty(telemetry.ProblemId))
-                {
-                    exception.Data["ProblemId"] = telemetry.ProblemId;
-                }
-
-                if (telemetry.SeverityLevel.HasValue)
-                {
-                    exception.Data["SeverityLevel"] = telemetry.SeverityLevel.Value.ToString();
-                }
-
-                if (!string.IsNullOrEmpty(telemetry.Message))
-                {
-                    exception.Data["TelemetryMessage"] = telemetry.Message;
-                }
-
-                // Format and store parsed stack frames if available
-                if (telemetry.ExceptionDetailsInfoList != null)
-                {
-                    for (int i = 0; i < telemetry.ExceptionDetailsInfoList.Count; i++)
-                    {
-                        var details = telemetry.ExceptionDetailsInfoList[i];
-                        exception.Data[$"ExceptionDetails[{i}].TypeName"] = details.TypeName ?? "<unknown>";
-                        exception.Data[$"ExceptionDetails[{i}].Message"] = details.Message ?? "<no message>";
-                    }
-                }
-            }
-            catch
-            {
-                // Silently ignore any issues enriching the exception
-                // The core exception object is still valid
-            }
         }
 
         /// <summary>
@@ -1524,7 +1473,8 @@
             /// <param name="context">The telemetry context containing GlobalProperties.</param>
             /// <param name="properties">Item-level properties (highest priority, override GlobalProperties).</param>
             /// <param name="message">The log message.</param>
-            public DictionaryLogState(TelemetryContext context, IDictionary<string, string> properties, string message)
+            /// <param name="problemId">Optional <c>ExceptionTelemetry.ProblemId</c>, sent as the exporter's problem id override attribute.</param>
+            public DictionaryLogState(TelemetryContext context, IDictionary<string, string> properties, string message, string problemId = null)
             {
                 this.Message = message ?? string.Empty;
 
@@ -1547,6 +1497,12 @@
                     {
                         allProperties[kvp.Key] = kvp.Value;
                     }
+                }
+
+                // 3. The explicit problem id. Added here, not to the caller's Properties dictionary.
+                if (!string.IsNullOrEmpty(problemId))
+                {
+                    allProperties[SemanticConventions.AttributeMicrosoftExceptionProblemId] = problemId;
                 }
 
                 if (allProperties.Count == 0)
