@@ -67,6 +67,9 @@ namespace Microsoft.ApplicationInsights.AspNetCore
 
         public void Dispose()
         {
+            // OnNext runs under the global DiagnosticListener lock and then takes this.sync. Unsubscribing takes the
+            // global lock, so do it outside this.sync to keep the lock order and avoid a deadlock.
+            IDisposable[] subscriptions;
             lock (this.sync)
             {
                 if (this.disposed)
@@ -75,13 +78,14 @@ namespace Microsoft.ApplicationInsights.AspNetCore
                 }
 
                 this.disposed = true;
-                this.allListenersSubscription.Dispose();
-                foreach (var subscription in this.listenerSubscriptions)
-                {
-                    subscription.Dispose();
-                }
-
+                subscriptions = this.listenerSubscriptions.ToArray();
                 this.listenerSubscriptions.Clear();
+            }
+
+            this.allListenersSubscription.Dispose();
+            foreach (var subscription in subscriptions)
+            {
+                subscription.Dispose();
             }
         }
 
