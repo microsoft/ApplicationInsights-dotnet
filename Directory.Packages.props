@@ -27,7 +27,8 @@
   </ItemGroup>
 
   <ItemGroup Label="OpenTelemetry - Instrumentation">
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <!-- 1.21.0 dropped its net8.0 asset. Its .NET Standard fallback names net8.0/net9.0 requests by path instead of route. -->
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
