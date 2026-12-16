@@ -27,12 +27,13 @@
   </ItemGroup>
 
   <ItemGroup Label="OpenTelemetry - Instrumentation">
-    <!-- 1.21.0 dropped its net8.0 asset. Its .NET Standard fallback names net8.0/net9.0 requests by path instead of route. -->
+    <!-- 1.21.0 dropped its net8.0 asset. Its .NET Standard fallback names net8.0 requests by path instead of route. -->
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
   </ItemGroup>
+
 
   <!-- 
     ==============================================================================
@@ -49,7 +50,7 @@
     MICROSOFT.EXTENSIONS PACKAGES
     Most packages on 10.0.2; Microsoft.Extensions.Options on 10.0.10
     Test.props overrides these versions for .NET 11 tests and test apps, and
-    overrides Microsoft.Extensions.Options for net8.0/net9.0 tests (OpenTelemetry 1.22 requires 11.x there).
+    overrides Microsoft.Extensions.Options for net8.0 tests (OpenTelemetry 1.22 requires 11.x there).
     ==============================================================================
   -->
 
@@ -140,6 +141,21 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.1.118" />
+  </ItemGroup>
+
+  <!--
+    OpenTelemetry 1.21+ requires System.Diagnostics.DiagnosticSource 11.x. On net9.0 that resolves to its netstandard2.0
+    asset, so .NET 9 framework code (System.Net.Http, ASP.NET Core hosting metrics) throws MissingMethodException for
+    InstrumentAdvice<T>.HistogramBucketBoundaries. Keep net9.0 on the last OpenTelemetry versions that work there.
+  -->
+  <ItemGroup Label="OpenTelemetry - net9.0 (Stable 1.20.x)" Condition="'$(TargetFramework)' == 'net9.0'">
+    <PackageVersion Update="OpenTelemetry" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Exporter.Console" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Exporter.InMemory" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+    <PackageVersion Update="OpenTelemetry.Instrumentation.SqlClient" Version="1.20.2" />
+    <PackageVersion Update="System.Diagnostics.DiagnosticSource" Version="10.0.10" />
   </ItemGroup>
 
 </Project>
