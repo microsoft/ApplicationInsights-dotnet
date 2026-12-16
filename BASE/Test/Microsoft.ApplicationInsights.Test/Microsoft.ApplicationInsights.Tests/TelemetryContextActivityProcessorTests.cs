@@ -531,11 +531,11 @@ namespace Microsoft.ApplicationInsights.Processors
         }
 
         [Theory]
-        [InlineData(null, "/api/orders/{id}", "GET /api/orders/{id}")]
         [InlineData("/api/orders/{id}", null, "GET /api/orders/{id}")]
-        [InlineData(null, null, "GET /api/orders/42")]
+        [InlineData(null, "/api/orders/{id}", "GET /api/orders/{id}")]
+        [InlineData(null, null, null)]
         [InlineData(null, "{controller}/{action}/{id}", "GET /api/orders/42")]
-        public void OnEnd_DependencyInsideHttpRequest_UsesExporterRequestName(string routeTag, string resolvedRoute, string expected)
+        public void OnEnd_DependencyInsideRunningHttpRequest_UsesExporterRequestName(string routeTag, string resolvedRoute, string expected)
         {
             var processor = new TelemetryContextActivityProcessor(new TelemetryContext(), _ => resolvedRoute);
 
@@ -543,6 +543,73 @@ namespace Microsoft.ApplicationInsights.Processors
             request.SetTag("http.request.method", "GET");
             request.SetTag("url.path", "/api/orders/42");
             request.SetTag("http.route", routeTag);
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal(expected, dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_DependencyEndingAfterHttpRequestWithoutRoute_UsesPath()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext(), _ => "/ignored-after-stop");
+
+            using var request = this.activitySource.StartActivity("GET", ActivityKind.Server);
+            request.SetTag("http.request.method", "GET");
+            request.SetTag("url.path", "/api/orders/42");
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            request.Stop();
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal("GET /api/orders/42", dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Theory]
+        [InlineData("/orders/{id}", false, "GET /orders/{id}")]
+        [InlineData(null, false, null)]
+        [InlineData(null, true, "GET /orders/42")]
+        public void OnEnd_DependencyInsideLegacyHttpRequest_UsesExporterRequestName(string routeTag, bool stopRequest, string expected)
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("incoming", ActivityKind.Server);
+            request.SetTag("http.method", "GET");
+            request.SetTag("http.url", "http://localhost/orders/42?x=1");
+            request.SetTag("http.route", routeTag);
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            if (stopRequest)
+            {
+                request.Stop();
+            }
+
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal(expected, dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Theory]
+        [InlineData(true, "POST /v2/{id}")]
+        [InlineData(false, "GET /legacy/{id}")]
+        public void OnEnd_RequestWithMixedHttpSchemas_UsesTheLastSchemaTag(bool currentSchemaLast, string expected)
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("incoming", ActivityKind.Server);
+            if (currentSchemaLast)
+            {
+                request.SetTag("http.method", "GET");
+                request.SetTag("http.request.method", "POST");
+            }
+            else
+            {
+                request.SetTag("http.request.method", "POST");
+                request.SetTag("http.method", "GET");
+            }
+
+            request.SetTag("http.route", currentSchemaLast ? "/v2/{id}" : "/legacy/{id}");
             using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
             dependency.Stop();
             processor.OnEnd(dependency);

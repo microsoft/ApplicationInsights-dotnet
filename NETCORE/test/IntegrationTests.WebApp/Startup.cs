@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace IntegrationTests.WebApp
 {
@@ -36,6 +37,19 @@ namespace IntegrationTests.WebApp
             {
                 app.UseExceptionHandler("/Home/Error");
             }
+
+            // Lets tests write telemetry before routing matches an endpoint.
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Query.ContainsKey("logBeforeRouting"))
+                {
+                    context.RequestServices.GetRequiredService<ILoggerFactory>()
+                        .CreateLogger("IntegrationTests.WebApp.BeforeRouting")
+                        .LogWarning("before routing");
+                }
+
+                await next();
+            });
 
             app.UseRouting();
 

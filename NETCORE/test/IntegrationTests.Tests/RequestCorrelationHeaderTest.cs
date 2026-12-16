@@ -84,6 +84,31 @@ namespace IntegrationTests.Tests
             Assert.Equal(req.Name, req.OperationName);
             Assert.Equal(req.Name, trace.OperationName);
         }
+
+        [Fact]
+        public async Task TraceBeforeRoutingHasNoOperationName()
+        {
+            var client = _factory.CreateClient();
+
+            var response = await client.GetAsync("Home/5?logBeforeRouting=1");
+            response.EnsureSuccessStatusCode();
+
+            await WaitForTelemetryToArrive(expectedItemCount: 3);
+            var items = _factory.Telemetry.Items;
+            PrintItems(items);
+
+            var req = Assert.Single(_factory.Telemetry.GetTelemetryOfType<RequestTelemetryEnvelope>());
+            var traces = _factory.Telemetry.GetTelemetryOfType<TraceTelemetryEnvelope>();
+            Assert.Equal(2, traces.Count);
+            var beforeRouting = Assert.Single(traces, t => t.Message == "before routing");
+            var inAction = Assert.Single(traces, t => t.Message == "sample warning");
+
+            // Before routing, the route is not known, and a path-based name would differ from the request name.
+            Assert.Equal(req.Id, beforeRouting.OperationParentId);
+            Assert.Null(beforeRouting.OperationName);
+            Assert.Equal("GET Home/{id:int}", req.Name);
+            Assert.Equal(req.Name, inAction.OperationName);
+        }
         [Fact]
         public async Task DependencyTelemetryCapturedForHttpClientRequest()
         {
