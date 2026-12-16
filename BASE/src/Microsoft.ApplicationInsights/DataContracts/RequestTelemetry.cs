@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using Microsoft.ApplicationInsights.Channel;
     using Microsoft.ApplicationInsights.Extensibility.Implementation;
 
@@ -138,12 +139,12 @@
             get;
         }
 
-#nullable enable annotations
         /// <summary>
         /// Gets or sets the request URL. The default is <see langword="null"/>.
         /// </summary>
-        public Uri? Url { get; set; }
-#nullable restore annotations
+        [MaybeNull]
+        [AllowNull]
+        public Uri Url { get; set; }
 
         /// <summary>
         /// Gets or sets the source for the request telemetry object. This often is a hashed instrumentation key identifying the caller.
