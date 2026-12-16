@@ -56,7 +56,7 @@ namespace Microsoft.ApplicationInsights
         [Fact]
         public async Task ContextPropagatesThroughAsyncAwait()
         {
-            await this.TestAsync();
+            await RunFromDedicatedThread(this.TestAsync);
         }
 
         /// <summary>
@@ -108,6 +108,35 @@ namespace Microsoft.ApplicationInsights
         /// </summary>
         [Fact(Timeout = 2000)]
         public async Task ContextPropagatesThroughBeginEnd()
+        {
+            await RunFromDedicatedThread(this.BeginEndAsync);
+        }
+
+        /// <summary>
+        /// Starts <paramref name="body"/> on a dedicated thread that stays alive until the body completes.
+        /// Continuations then resume on thread-pool threads, so they never run on the starting thread.
+        /// </summary>
+        private static Task RunFromDedicatedThread(Func<Task> body)
+        {
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    body().GetAwaiter().GetResult();
+                    completion.SetResult(true);
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            });
+            thread.IsBackground = true;
+            thread.Start();
+            return completion.Task;
+        }
+
+        private async Task BeginEndAsync()
         {
 
             int id1 = Thread.CurrentThread.ManagedThreadId;

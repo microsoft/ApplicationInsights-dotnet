@@ -15,23 +15,24 @@
   <!-- 
     ==============================================================================
     OPENTELEMETRY PACKAGES
-    OpenTelemetry packages use stable 1.20.x versions
+    OpenTelemetry core packages use stable 1.22.x versions
     ==============================================================================
   -->
 
-  <ItemGroup Label="OpenTelemetry - Core (Stable 1.20.1)">
-    <PackageVersion Include="OpenTelemetry" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+  <ItemGroup Label="OpenTelemetry - Core (Stable 1.22.0)">
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.Console" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.InMemory" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
   </ItemGroup>
 
   <ItemGroup Label="OpenTelemetry - Instrumentation">
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.19.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
   </ItemGroup>
+
 
   <!-- 
     ==============================================================================
@@ -97,7 +98,8 @@
   -->
 
   <ItemGroup Label="System">
-    <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.10" />
+    <!-- OpenTelemetry.Api 1.22.0 requires System.Diagnostics.DiagnosticSource 11.0.0 or later on all target frameworks except net11.0. -->
+    <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="11.0.0" />
   </ItemGroup>
 
   <!-- 
@@ -137,6 +139,26 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="3.3.4" />
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.1.118" />
+  </ItemGroup>
+
+  <!--
+    OpenTelemetry 1.21+ (and its 1.21 instrumentation packages) ship no net8.0/net9.0 assets. Those targets would use the
+    .NET Standard dependency group, which requires Microsoft.Extensions.* and System.Diagnostics.DiagnosticSource 11.x:
+    - Consumers that reference Microsoft.Extensions 8.x/9.x/10.x directly get NU1605 (package downgrade) errors.
+    - The netstandard2.0 DiagnosticSource 11.0.0.0 overrides the framework copy. On a .NET 9+ runtime (net9.0 apps, or
+      net8.0 apps rolled forward), framework code (System.Net.Http, ASP.NET Core hosting metrics) then throws
+      MissingMethodException for InstrumentAdvice<T>.HistogramBucketBoundaries.
+    Keep net8.0 and net9.0 on the last OpenTelemetry versions with real assets for them.
+  -->
+  <ItemGroup Label="OpenTelemetry - net8.0/net9.0 (Stable 1.20.x)" Condition="'$(TargetFramework)' == 'net8.0' or '$(TargetFramework)' == 'net9.0'">
+    <PackageVersion Update="OpenTelemetry" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Exporter.Console" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Exporter.InMemory" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
+    <PackageVersion Update="OpenTelemetry.Instrumentation.AspNetCore" Version="1.20.2" />
+    <PackageVersion Update="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
+    <PackageVersion Update="OpenTelemetry.Instrumentation.SqlClient" Version="1.20.2" />
+    <PackageVersion Update="System.Diagnostics.DiagnosticSource" Version="10.0.10" />
   </ItemGroup>
 
 </Project>
