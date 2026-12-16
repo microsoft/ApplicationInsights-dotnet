@@ -10,11 +10,7 @@ namespace IntegrationTests.Tests
 {
     public partial class RequestCollectionTest : IClassFixture<CustomWebApplicationFactory<Startup>>
     {
-        #if NET11_0
-        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
-        #else
         [Fact]
-        #endif
         public async Task RequestILoggerUserConfigOverRidesDefaultLevel()
         {
             // Arrange
@@ -65,11 +61,7 @@ namespace IntegrationTests.Tests
             client.Dispose();
         }
 
-        #if NET11_0
-        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
-        #else
         [Fact]
-        #endif
         public async Task IloggerWarningOrAboveCapturedByDefault()
         {
             var client = _factory.CreateClient();
