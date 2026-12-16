@@ -2,6 +2,7 @@
 {
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using Microsoft.ApplicationInsights.Channel;
     using Microsoft.ApplicationInsights.Extensibility.Implementation;
 
@@ -139,8 +140,10 @@
         }
 
         /// <summary>
-        /// Gets or sets request url (optional).
+        /// Gets or sets the request URL. The default is <see langword="null"/>.
         /// </summary>
+        [MaybeNull]
+        [AllowNull]
         public Uri Url { get; set; }
 
         /// <summary>
