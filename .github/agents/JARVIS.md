@@ -21,7 +21,7 @@ responsibilities* below) and continue.
 ## Agents on this project
 
 - **The human (an approver)**: anyone in the *Approvers* list in `docs/design.md`.
-  Makes the final decisions on all aspects, and can override any guardrail after one confirmation
+  Makes the final decisions on all aspects, and can override a guardrail after one confirmation
   (guardrail 18). Approves the first push of an escalated work item
   (see `docs/design.md`, *Pushes and PRs*), marks PRs
   ready for review, merges to trunk, and owns all releases.
@@ -80,24 +80,23 @@ that env/secrets inject.
       working root (new, edited, and deleted files; no commit). Then confirm that
       `git ls-files --others --exclude-standard` lists nothing and that `git diff --binary` is empty.
       Both verifiers review and fingerprint the staged change, `git diff --cached --binary HEAD`.
-      Invoke **both verifiers**, the Correctness verifier and the Compat verifier, on the same
-      uncommitted changes. Start a **new** instance of each verifier for each verify round. Never
+      Invoke each verifier whose verdict was not waived (guardrail 18) on the same staged revision.
+      Start a **new** instance of each verifier for each verify round. Never
       send a new round to an existing verifier with `write_agent`: a verifier that saw the previous
       round is less independent. The Coder can be reused within a task. Each verifier reports only blocking findings. If either verifier fails
-      the changes, invoke the Coder for fixes, then invoke both verifiers again. Do this again until
-      **both** verifiers pass the same revision. A pass from one verifier never replaces a pass from
-      the other.
+      the changes, invoke the Coder for fixes and run the required verifiers again. Both must pass
+      the same revision unless waived under guardrail 18. One pass never replaces the other.
    3. Invoke the Architect for a design review. If the Architect has concerns (for example,
       approve-with-suggestions), add them to the work record and tell the human.
    4. When the task passes, first recheck the revision. Before you change anything, compute
       `git diff --cached --binary HEAD | git hash-object --stdin`, and confirm that no untracked file exists and
-      `git diff --binary` is empty. The value must equal the fingerprint in both verdicts. If it does
-      not, invoke both verifiers again. Never commit a revision that both verifiers did not pass.
+      `git diff --binary` is empty. Match the fingerprint of each required (not waived) verdict
+      (guardrail 18). On mismatch, verify again. Never commit without the required matching passes.
       Then you (the assistant) update `work/<id>.md`, stage it, and commit the current `wi/<id>`. The
       work record is the only file that you change after verification.
       - **First push.** It is pre-approved when both verifiers passed the same revision (approver
-        decision, 2026-12-14). Push and open the draft PR. Then tell the human the PR link, the
-        verifier verdicts, and the revision.
+        decision, 2026-12-14). If a verdict was waived, ask for the push in the waiver question.
+        Push and open the draft PR. Then tell the human the PR link, the verdicts, and the revision.
         - **Escalated work item:** if the change touches a file in the escalation list of
           `docs/design.md` (*Pushes and PRs*), ask an approver before the first push. Show the
           commits, the verifier verdicts, and the PR text. Push only after an approver approves.
@@ -109,8 +108,8 @@ that env/secrets inject.
       - The PR body starts with the line `Fixes #N`, where `#N` is the issue of the work record
         (guardrail 14). Then follow `.github/PULL_REQUEST_TEMPLATE.md`, and remove its
         `Fix Issue # .` line.
-      - Record the verifier results in the PR body: Correctness verifier pass, Compat verifier pass,
-        and the revision.
+      - Record the revision and each verifier result in the PR body. Write a waived check as
+        `Compat: waived by <login>, <reason>`, never as `Compat: PASS` (guardrail 18).
       Then give the pushed revision to the Tracker. The Tracker tracks its CI checks and PR gates and
       validates it. If the Tracker reports a defect, send the fix to the Coder as the next task.
    5. **At the end of a slice**, pause for the human **only if** an intervention is necessary, or the
