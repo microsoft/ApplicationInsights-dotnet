@@ -153,11 +153,7 @@ namespace IntegrationTests.Tests
                  expectedSuccess: false);
         }
 
-        #if NET11_0
-        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
-        #else
         [Fact]
-        #endif
         public async Task RequestSuccessIgnoresLegacyRequestIdHeader()
         {
             // Arrange
@@ -203,11 +199,7 @@ namespace IntegrationTests.Tests
                  expectedSuccess: true);
         }
 
-        #if NET11_0
-        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
-        #else
         [Fact]
-        #endif
         public async Task RequestFailedIgnoresLegacyRequestIdHeader()
         {
             // Arrange
@@ -252,11 +244,7 @@ namespace IntegrationTests.Tests
                  expectedSuccess: false);
         }
 
-        #if NET11_0
-        [Fact(Skip = "Quarantined on net11.0: https://github.com/microsoft/ApplicationInsights-dotnet/issues/3272")]
-        #else
         [Fact]
-        #endif
         public async Task RequestSuccessIgnoresNonConformantRequestIdHeader()
         {
             // Arrange
