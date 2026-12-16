@@ -237,6 +237,14 @@ builder.Services.ConfigureOpenTelemetryTracerProvider((sp, tracerBuilder) =>
 });
 ```
 
+##### Filter long-running Blazor Server requests
+
+In Blazor Server, `GET /_blazor` can last as long as the SignalR connection. To exclude it from
+request duration reports, use the health check example above but match only server activities
+with `http.request.method` set to `GET` and `url.path` equal to `/_blazor` (or your configured hub path).
+This keeps `/_blazor/negotiate` requests visible. A processor can't split the connection into
+individual operations. To measure each operation, start a separate `Activity` in its event handler.
+
 #### Log Processors
 It is also possible to add enrichment or filtering for log-based telemetry (exceptions, Application Insights traces, custom events) via log processors:
 
