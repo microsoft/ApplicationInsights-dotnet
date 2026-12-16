@@ -27,10 +27,10 @@
   </ItemGroup>
 
   <ItemGroup Label="OpenTelemetry - Instrumentation">
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.19.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNet" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.SqlClient" Version="1.21.0" />
   </ItemGroup>
 
   <!-- 
@@ -47,7 +47,8 @@
     ==============================================================================
     MICROSOFT.EXTENSIONS PACKAGES
     Most packages on 10.0.2; Microsoft.Extensions.Options on 10.0.10
-    Test.props overrides these versions for .NET 11 tests and test apps.
+    Test.props overrides these versions for .NET 11 tests and test apps, and
+    overrides Microsoft.Extensions.Options for net8.0/net9.0 tests (OpenTelemetry 1.22 requires 11.x there).
     ==============================================================================
   -->
 
@@ -97,7 +98,8 @@
   -->
 
   <ItemGroup Label="System">
-    <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.10" />
+    <!-- OpenTelemetry.Api 1.22.0 requires System.Diagnostics.DiagnosticSource 11.0.0 or later on all target frameworks except net11.0. -->
+    <PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="11.0.0" />
   </ItemGroup>
 
   <!-- 
