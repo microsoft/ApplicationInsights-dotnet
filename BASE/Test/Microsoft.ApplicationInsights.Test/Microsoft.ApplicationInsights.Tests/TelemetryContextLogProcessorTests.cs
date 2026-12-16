@@ -596,6 +596,30 @@ namespace Microsoft.ApplicationInsights.Processors
             }
         }
 
+        [Fact]
+        public void OnEnd_LogInsideSampledOutRequest_GetsNoOperationName()
+        {
+            // The request is sampled out (not recorded): it is not exported, so no request name exists to match.
+            var source = new ActivitySource("Test.TelemetryContextLogProcessor." + Guid.NewGuid().ToString("N"));
+            using var listener = new ActivityListener
+            {
+                ShouldListenTo = s => s.Name == source.Name,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.PropagationData,
+            };
+            ActivitySource.AddActivityListener(listener);
+
+            using (source)
+            using (var request = source.StartActivity("Microsoft.AspNetCore.Hosting.HttpRequestIn", ActivityKind.Server))
+            {
+                Assert.False(request.Recorded);
+                var processor = new TelemetryContextLogProcessor(new TelemetryContext());
+                var logRecord = CreateLogRecord();
+                logRecord.SpanId = request.SpanId;
+                processor.OnEnd(logRecord);
+
+                Assert.Null(logRecord.Attributes);
+            }
+        }
         #endregion
 
         #region Helpers
@@ -606,7 +630,7 @@ namespace Microsoft.ApplicationInsights.Processors
             listener = new ActivityListener
             {
                 ShouldListenTo = s => s.Name == source.Name,
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             };
             ActivitySource.AddActivityListener(listener);
             return source;

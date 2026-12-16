@@ -20,8 +20,8 @@ namespace Microsoft.ApplicationInsights.Processors
             this.activitySource = new ActivitySource("Test.TelemetryContextActivityProcessor");
             this.activityListener = new ActivityListener
             {
-                ShouldListenTo = _ => true,
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ShouldListenTo = source => source.Name == "Test.TelemetryContextActivityProcessor",
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             };
             ActivitySource.AddActivityListener(this.activityListener);
         }

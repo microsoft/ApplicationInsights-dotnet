@@ -53,7 +53,9 @@ namespace Microsoft.ApplicationInsights.Processors
 
                 if (IsRequest(current))
                 {
-                    return GetRequestOperationName(current, httpRouteResolver);
+                    // A request that was sampled out is not exported, so there is no request name to match. Its
+                    // instrumentation also skips the tags that the name comes from.
+                    return current.Recorded ? GetRequestOperationName(current, httpRouteResolver) : null;
                 }
             }
 
