@@ -57,8 +57,17 @@ namespace Microsoft.ApplicationInsights.Processors
         /// Initializes a new instance of the <see cref="TelemetryContextLogProcessor"/> class.
         /// </summary>
         /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
-        /// <param name="httpRouteResolver">Optional host-specific resolver for the route of an HTTP request that is still running.</param>
-        public TelemetryContextLogProcessor(TelemetryContext context, Func<Activity, string> httpRouteResolver = null)
+        public TelemetryContextLogProcessor(TelemetryContext context)
+            : this(context, httpRouteResolver: null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TelemetryContextLogProcessor"/> class.
+        /// </summary>
+        /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
+        /// <param name="httpRouteResolver">Host-specific resolver for the route of an HTTP request that is still running, or null.</param>
+        public TelemetryContextLogProcessor(TelemetryContext context, Func<Activity, string> httpRouteResolver)
         {
             this.context = context;
             this.httpRouteResolver = httpRouteResolver;

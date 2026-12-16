@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Extensions.DependencyInjection
+namespace Microsoft.Extensions.DependencyInjection
 {
     using System;
     using System.Collections.Generic;
@@ -17,7 +17,6 @@
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Options;
     using OpenTelemetry;
-    using OpenTelemetry.Instrumentation.AspNetCore;
     using OpenTelemetry.Logs;
     using OpenTelemetry.Metrics;
     using OpenTelemetry.Resources;
@@ -162,19 +161,22 @@
                             })
                             .AddProcessor<ActivityFilterProcessor>()
                             .AddProcessor(sp =>
-                                new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteResolver.Resolve)));
+                            {
+                                // Captures request routes for the operation name of telemetry inside a request.
+                                sp.GetRequiredService<HttpRouteCapture>();
+                                return new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteCapture.Resolve);
+                            }));
 
-            // Lets telemetry inside a request resolve the request route before the request ends (operation name).
-            // PostConfigure, so that an EnrichWithHttpRequest that the application sets is kept and still runs.
-            builder.Services.PostConfigure<AspNetCoreTraceInstrumentationOptions>(HttpRouteResolver.AddEnrichment);
+            builder.Services.AddSingleton<HttpRouteCapture>();
 
             // Register ActivityFilterProcessor in DI
             builder.Services.AddSingleton<ActivityFilterProcessor>();
 
             builder.Services.ConfigureOpenTelemetryLoggerProvider((sp, loggerBuilder) =>
             {
+                sp.GetRequiredService<HttpRouteCapture>();
                 loggerBuilder.AddProcessor(
-                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteResolver.Resolve));
+                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteCapture.Resolve));
             });
 
             builder.WithMetrics(b => b.AddHttpClientAndServerMetrics());
