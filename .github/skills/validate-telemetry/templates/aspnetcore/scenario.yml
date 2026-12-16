@@ -1,0 +1,101 @@
+# Scenario manifest: aspnetcore. Read by run.ps1 (build, run, and exercise settings) and check.ps1 (expectations).
+# Change an expectation only when the template changes. Never change one to make a run pass.
+scenario: aspnetcore
+description: Microsoft.ApplicationInsights.AspNetCore with auto-collected requests, HttpClient, ILogger, and an unhandled exception.
+project: ValidateAspNetCore.csproj
+frameworks: [net8.0, net10.0, net11.0]
+run:
+  mode: http
+  timeoutSeconds: 120
+  shutdownPath: /shutdown
+
+# run.ps1 sends these requests, in this order, after the app listens. Then it posts to shutdownPath.
+exercise:
+  - { method: GET, path: /api/orders/42, status: '200' }
+  - { method: GET, path: /api/fail, status: '500' }
+
+# These types must have no item that no expectation selects.
+forbidUnmatched: [Request, RemoteDependency, Exception, Event]
+
+expect:
+  - id: orders-request
+    type: Request
+    count: 1
+    where:
+      - { path: data/baseData/name, rule: equals, value: 'GET /api/orders/{id}' }
+    fields:
+      - { path: data/baseData/url, rule: pattern, value: '^http://localhost:[0-9]+/api/orders/42$' }
+      - { path: data/baseData/responseCode, rule: equals, value: '200' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: aspnetcore }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/orders/{id}' }
+      - { path: tags/ai.operation.parentId, rule: absent }
+      - { path: tags/ai.internal.sdkVersion, rule: pattern, value: ':shc[0-9]' }
+
+  - id: fail-request
+    type: Request
+    count: 1
+    where:
+      - { path: data/baseData/name, rule: equals, value: 'GET /api/fail' }
+    fields:
+      - { path: data/baseData/url, rule: pattern, value: '^http://localhost:[0-9]+/api/fail$' }
+      - { path: data/baseData/responseCode, rule: equals, value: '500' }
+      - { path: data/baseData/success, rule: equals, value: 'false' }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/fail' }
+      - { path: tags/ai.operation.parentId, rule: absent }
+
+  - id: shutdown-request
+    type: Request
+    count: 1
+    where:
+      - { path: data/baseData/name, rule: equals, value: 'POST /shutdown' }
+    fields:
+      - { path: data/baseData/responseCode, rule: equals, value: '202' }
+
+  - id: echo-dependency
+    type: RemoteDependency
+    count: 1
+    parent: orders-request
+    where:
+      - { path: data/baseData/type, rule: equals, value: Http }
+    fields:
+      - { path: data/baseData/name, rule: equals, value: 'GET /echo/aspnetcore' }
+      - { path: data/baseData/target, rule: pattern, value: '^localhost:[0-9]+$' }
+      - { path: data/baseData/data, rule: pattern, value: '^http://localhost:[0-9]+/echo/aspnetcore\?order=42$' }
+      - { path: data/baseData/resultCode, rule: equals, value: '200' }
+      - { path: data/baseData/success, rule: equals, value: 'true' }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/orders/{id}' }
+
+  - id: order-trace
+    type: Message
+    count: 1
+    parent: orders-request
+    where:
+      - { path: data/baseData/message, rule: equals, value: 'validate-telemetry trace from aspnetcore 42' }
+    fields:
+      - { path: data/baseData/severityLevel, rule: equals, value: Warning }
+      - { path: data/baseData/properties/OrderId, rule: equals, value: '42' }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/orders/{id}' }
+
+  - id: order-event
+    type: Event
+    count: 1
+    parent: orders-request
+    where:
+      - { path: data/baseData/name, rule: equals, value: OrderViewed }
+    fields:
+      - { path: data/baseData/properties/validate.scenario, rule: equals, value: aspnetcore }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/orders/{id}' }
+
+  # Unhandled exceptions can be reported by more than one component (for example the server log and
+  # the request span), so the count is a minimum. Each one must be a child of the failed request.
+  - id: unhandled-exception
+    type: Exception
+    minCount: 1
+    parent: fail-request
+    where:
+      - { path: data/baseData/exceptions/0/typeName, rule: equals, value: System.InvalidOperationException }
+    fields:
+      - { path: data/baseData/exceptions/0/message, rule: equals, value: 'validate-telemetry unhandled exception' }
+      - { path: data/baseData/severityLevel, rule: equals, value: Error }
+      - { path: tags/ai.operation.name, rule: equals, value: 'GET /api/fail' }

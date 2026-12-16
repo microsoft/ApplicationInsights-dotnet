@@ -1,0 +1,32 @@
+# Dependency telemetry (2.x DependencyTelemetry). Envelope name: RemoteDependency. Base type: RemoteDependencyData.
+# Custom measurements: not checked. In 3.x, DependencyTelemetry has no Metrics dictionary (public API);
+# numeric values go through TrackMetric/GetMetric (MetricTelemetry, Metric envelopes, no contract yet).
+fields:
+  - path: data/baseType
+    rule: equals
+    value: RemoteDependencyData
+  - path: data/baseData/ver
+    rule: equals
+    value: '2'
+  - path: data/baseData/id
+    rule: pattern
+    value: '^[0-9a-f]{16}$'
+  - path: data/baseData/name
+    rule: present
+  - path: data/baseData/duration
+    rule: pattern
+    value: '^(\d+\.)?\d{2}:\d{2}:\d{2}(\.\d{1,7})?$'
+  - path: data/baseData/success
+    rule: pattern
+    value: '^(true|false)$'
+  - path: data/baseData/resultCode
+    rule: present
+  - path: data/baseData/type
+    rule: present
+  - path: data/baseData/target
+    rule: present
+  - path: data/baseData/data
+    rule: present
+  # Correlation: every dependency is a child of its request or StartOperation item.
+  - rule: parent
+    of: [Request, RemoteDependency]

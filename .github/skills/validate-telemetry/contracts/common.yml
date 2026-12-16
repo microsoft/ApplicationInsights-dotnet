@@ -1,0 +1,30 @@
+# Rules for every telemetry item that a scenario expectation selects, whatever its type.
+# Envelope schema: Application Insights "Envelope" as sent by Azure.Monitor.OpenTelemetry.Exporter.
+# Do not loosen a rule to make a run pass. A rule that fails because of a product bug stays failing;
+# record the bug in the work record (see SKILL.md, "Read a failure").
+fields:
+  - path: iKey
+    rule: pattern
+    value: '^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$'
+  - path: time
+    rule: pattern
+    value: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$'
+  # Context tags.
+  - path: tags/ai.operation.id
+    rule: pattern
+    value: '^[0-9a-f]{32}$'
+  - path: tags/ai.operation.parentId
+    rule: pattern
+    value: '^[0-9a-f]{16}$'
+    optional: true
+  - path: tags/ai.operation.name
+    rule: present
+  - path: tags/ai.cloud.role
+    rule: present
+  - path: tags/ai.cloud.roleInstance
+    rule: present
+  # <runtime>:otel<version>:<label><version>; the label is sha (base), shc (AspNetCore), shw (WorkerService),
+  # shf (Web), or shn (NLog). Each scenario pins its label.
+  - path: tags/ai.internal.sdkVersion
+    rule: pattern
+    value: '^dotnet[0-9][0-9.]*[^:]*:otel[0-9][^:]*:sh[acwfn][0-9]+\.[0-9]+\.[0-9]+'
