@@ -14,6 +14,7 @@ namespace Microsoft.ApplicationInsights
     using OpenTelemetry.Trace;
     using System;
     using System.Collections.Generic;
+    using System.Runtime.CompilerServices;
     using System.Threading;
     using System.Threading.Tasks;
 
@@ -75,6 +76,10 @@ namespace Microsoft.ApplicationInsights
                 //HttpClient client = new HttpClient();
                 await Task.Delay(TimeSpan.FromMilliseconds(100));//client.GetStringAsync("http://bing.com");
 
+                // A plain await can resume on the same thread (xUnit's sync context or the thread pool
+                // may reuse it), so force the continuation onto a new thread to guarantee a thread switch.
+                await new ResumeOnNewThreadAwaitable();
+
                 var id2 = Thread.CurrentThread.ManagedThreadId;
                 this.telemetryClient.TrackTrace("trace2");
 
@@ -115,15 +120,20 @@ namespace Microsoft.ApplicationInsights
 
                 this.telemetryClient.TrackTrace("trace1");
 
-                // Simulate async continuation (Begin/End pattern)
-                var task = Task.Delay(50).ContinueWith(t =>
-                {
-                    id2 = Thread.CurrentThread.ManagedThreadId;
-                    this.telemetryClient.TrackTrace("trace2");
+                // Simulate async continuation (Begin/End pattern).
+                // LongRunning runs the callback on a dedicated new thread, so it cannot reuse the test thread.
+                var task = Task.Delay(50).ContinueWith(
+                    t =>
+                    {
+                        id2 = Thread.CurrentThread.ManagedThreadId;
+                        this.telemetryClient.TrackTrace("trace2");
 
-                    // Explicitly stop the operation (like End)
-                    this.telemetryClient.StopOperation(op);
-                });
+                        // Explicitly stop the operation (like End)
+                        this.telemetryClient.StopOperation(op);
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.LongRunning,
+                    TaskScheduler.Default);
 
                 // Wait for completion
                 await task;
@@ -154,6 +164,26 @@ namespace Microsoft.ApplicationInsights
                 // Verify Activity correlation correctness
                 Assert.Equal(activity.TraceId.ToHexString(), requestOperationId);
                 Assert.Equal(activity.SpanId.ToHexString(), requestId);
+            }
+        }
+
+        /// <summary>
+        /// Awaitable that always resumes the awaiting method on a newly started thread.
+        /// The async method builder still flows the ExecutionContext (and so Activity.Current) to it.
+        /// </summary>
+        private readonly struct ResumeOnNewThreadAwaitable : INotifyCompletion
+        {
+            public bool IsCompleted => false;
+
+            public ResumeOnNewThreadAwaitable GetAwaiter() => this;
+
+            public void OnCompleted(Action continuation)
+            {
+                new Thread(() => continuation()) { IsBackground = true }.Start();
+            }
+
+            public void GetResult()
+            {
             }
         }
     }
