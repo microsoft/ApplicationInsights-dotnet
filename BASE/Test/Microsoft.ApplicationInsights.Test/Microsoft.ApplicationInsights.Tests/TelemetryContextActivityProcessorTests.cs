@@ -20,8 +20,8 @@ namespace Microsoft.ApplicationInsights.Processors
             this.activitySource = new ActivitySource("Test.TelemetryContextActivityProcessor");
             this.activityListener = new ActivityListener
             {
-                ShouldListenTo = _ => true,
-                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+                ShouldListenTo = source => source.Name == "Test.TelemetryContextActivityProcessor",
+                Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             };
             ActivitySource.AddActivityListener(this.activityListener);
         }
@@ -442,6 +442,179 @@ namespace Microsoft.ApplicationInsights.Processors
             var frozenTags = GetFrozenTags(processor);
             Assert.NotNull(frozenTags);
             Assert.Equal(2, frozenTags.Length);
+        }
+
+        #endregion
+
+        #region Operation name of the enclosing operation
+
+        [Fact]
+        public void OnEnd_DependencyInsideRequest_GetsRequestOperationName()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("ProcessOrder", ActivityKind.Server);
+            using var dependency = this.activitySource.StartActivity("GetOrders", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal("ProcessOrder", dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_NestedDependency_GetsNameOfNearestRequest()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("ProcessOrder", ActivityKind.Server);
+            using var outer = this.activitySource.StartActivity("Outer", ActivityKind.Internal);
+            using var inner = this.activitySource.StartActivity("Inner", ActivityKind.Client);
+            inner.Stop();
+            processor.OnEnd(inner);
+
+            Assert.Equal("ProcessOrder", inner.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_ClientContextOperationName_WinsOverEnclosingRequest()
+        {
+            var context = new TelemetryContext();
+            context.Operation.Name = "FromContext";
+            var processor = new TelemetryContextActivityProcessor(context);
+
+            using var request = this.activitySource.StartActivity("ProcessOrder", ActivityKind.Server);
+            using var dependency = this.activitySource.StartActivity("GetOrders", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal("FromContext", dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_ExplicitOperationNameOnAncestor_Wins()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("ProcessOrder", ActivityKind.Server);
+            request.SetTag(SemanticConventions.AttributeMicrosoftOperationName, "Explicit");
+            using var dependency = this.activitySource.StartActivity("GetOrders", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal("Explicit", dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_NestedRequest_IsNotRenamed()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var outer = this.activitySource.StartActivity("Outer", ActivityKind.Server);
+            using var inner = this.activitySource.StartActivity("Inner", ActivityKind.Consumer);
+            inner.Stop();
+            processor.OnEnd(inner);
+
+            Assert.Null(inner.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_NoRequestAncestor_SetsNoOperationName()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var root = this.activitySource.StartActivity("Root", ActivityKind.Internal);
+            using var dependency = this.activitySource.StartActivity("GetOrders", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Null(dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Theory]
+        [InlineData("/api/orders/{id}", null, "GET /api/orders/{id}")]
+        [InlineData(null, "/api/orders/{id}", "GET /api/orders/{id}")]
+        [InlineData(null, null, null)]
+        [InlineData(null, "{controller}/{action}/{id}", "GET /api/orders/42")]
+        public void OnEnd_DependencyInsideRunningHttpRequest_UsesExporterRequestName(string routeTag, string resolvedRoute, string expected)
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext(), _ => resolvedRoute);
+
+            using var request = this.activitySource.StartActivity("GET", ActivityKind.Server);
+            request.SetTag("http.request.method", "GET");
+            request.SetTag("url.path", "/api/orders/42");
+            request.SetTag("http.route", routeTag);
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal(expected, dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Fact]
+        public void OnEnd_DependencyEndingAfterHttpRequestWithoutRoute_UsesPath()
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext(), _ => "/ignored-after-stop");
+
+            using var request = this.activitySource.StartActivity("GET", ActivityKind.Server);
+            request.SetTag("http.request.method", "GET");
+            request.SetTag("url.path", "/api/orders/42");
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            request.Stop();
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal("GET /api/orders/42", dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Theory]
+        [InlineData("/orders/{id}", false, "GET /orders/{id}")]
+        [InlineData(null, false, null)]
+        [InlineData(null, true, "GET /orders/42")]
+        public void OnEnd_DependencyInsideLegacyHttpRequest_UsesExporterRequestName(string routeTag, bool stopRequest, string expected)
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("incoming", ActivityKind.Server);
+            request.SetTag("http.method", "GET");
+            request.SetTag("http.url", "http://localhost/orders/42?x=1");
+            request.SetTag("http.route", routeTag);
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            if (stopRequest)
+            {
+                request.Stop();
+            }
+
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal(expected, dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
+        }
+
+        [Theory]
+        [InlineData(true, "POST /v2/{id}")]
+        [InlineData(false, "GET /legacy/{id}")]
+        public void OnEnd_RequestWithMixedHttpSchemas_UsesTheLastSchemaTag(bool currentSchemaLast, string expected)
+        {
+            var processor = new TelemetryContextActivityProcessor(new TelemetryContext());
+
+            using var request = this.activitySource.StartActivity("incoming", ActivityKind.Server);
+            if (currentSchemaLast)
+            {
+                request.SetTag("http.method", "GET");
+                request.SetTag("http.request.method", "POST");
+            }
+            else
+            {
+                request.SetTag("http.request.method", "POST");
+                request.SetTag("http.method", "GET");
+            }
+
+            request.SetTag("http.route", currentSchemaLast ? "/v2/{id}" : "/legacy/{id}");
+            using var dependency = this.activitySource.StartActivity("GET", ActivityKind.Client);
+            dependency.Stop();
+            processor.OnEnd(dependency);
+
+            Assert.Equal(expected, dependency.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName));
         }
 
         #endregion

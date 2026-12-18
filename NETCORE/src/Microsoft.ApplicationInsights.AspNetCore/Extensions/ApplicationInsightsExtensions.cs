@@ -1,4 +1,4 @@
-﻿namespace Microsoft.Extensions.DependencyInjection
+namespace Microsoft.Extensions.DependencyInjection
 {
     using System;
     using System.Collections.Generic;
@@ -161,15 +161,22 @@
                             })
                             .AddProcessor<ActivityFilterProcessor>()
                             .AddProcessor(sp =>
-                                new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context)));
+                            {
+                                // Captures request routes for the operation name of telemetry inside a request.
+                                sp.GetRequiredService<HttpRouteCapture>();
+                                return new TelemetryContextActivityProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteCapture.Resolve);
+                            }));
+
+            builder.Services.AddSingleton<HttpRouteCapture>();
 
             // Register ActivityFilterProcessor in DI
             builder.Services.AddSingleton<ActivityFilterProcessor>();
 
             builder.Services.ConfigureOpenTelemetryLoggerProvider((sp, loggerBuilder) =>
             {
+                sp.GetRequiredService<HttpRouteCapture>();
                 loggerBuilder.AddProcessor(
-                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context));
+                    new TelemetryContextLogProcessor(sp.GetRequiredService<TelemetryClient>().Context, HttpRouteCapture.Resolve));
             });
 
             builder.WithMetrics(b => b.AddHttpClientAndServerMetrics());

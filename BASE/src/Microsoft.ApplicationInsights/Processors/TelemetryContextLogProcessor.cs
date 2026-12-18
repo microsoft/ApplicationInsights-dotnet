@@ -1,5 +1,6 @@
 namespace Microsoft.ApplicationInsights.Processors
 {
+    using System;
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Runtime.CompilerServices;
@@ -38,6 +39,7 @@ namespace Microsoft.ApplicationInsights.Processors
         internal const long WarmupTimeThresholdMs = 5_000;
 
         private readonly TelemetryContext context;
+        private readonly Func<Activity, string> httpRouteResolver;
         private readonly long constructedTimestamp;
 
         /// <summary>
@@ -56,8 +58,19 @@ namespace Microsoft.ApplicationInsights.Processors
         /// </summary>
         /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
         public TelemetryContextLogProcessor(TelemetryContext context)
+            : this(context, httpRouteResolver: null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TelemetryContextLogProcessor"/> class.
+        /// </summary>
+        /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
+        /// <param name="httpRouteResolver">Host-specific resolver for the route of an HTTP request that is still running, or null.</param>
+        public TelemetryContextLogProcessor(TelemetryContext context, Func<Activity, string> httpRouteResolver)
         {
             this.context = context;
+            this.httpRouteResolver = httpRouteResolver;
             this.constructedTimestamp = Stopwatch.GetTimestamp();
         }
 
@@ -87,6 +100,8 @@ namespace Microsoft.ApplicationInsights.Processors
                 // Slow path: full context evaluation during warmup
                 this.SlowPathOnEnd(logRecord);
             }
+
+            this.ApplyOperationName(logRecord);
 
             base.OnEnd(logRecord);
         }
@@ -194,6 +209,42 @@ namespace Microsoft.ApplicationInsights.Processors
             {
                 list.Add(new KeyValuePair<string, object>(key, value));
             }
+        }
+
+        /// <summary>
+        /// Gives a log record that is written inside an operation the name of that operation, when neither the
+        /// item nor the client context set one. Log records run this processor synchronously on the thread that
+        /// writes them, so <see cref="Activity.Current"/> is the activity of the log record.
+        /// </summary>
+        private void ApplyOperationName(LogRecord logRecord)
+        {
+            var current = Activity.Current;
+            if (current == null
+                || current.SpanId != logRecord.SpanId
+                || ContainsKey(logRecord.Attributes, SemanticConventions.AttributeMicrosoftOperationName))
+            {
+                return;
+            }
+
+            var operationName = OperationNameResolver.Resolve(current, this.httpRouteResolver);
+            if (string.IsNullOrEmpty(operationName))
+            {
+                return;
+            }
+
+            // Copy instead of mutating: the attributes can be the shared frozen snapshot array.
+            var existing = logRecord.Attributes;
+            var merged = new List<KeyValuePair<string, object>>((existing?.Count ?? 0) + 1);
+            if (existing != null)
+            {
+                for (int i = 0; i < existing.Count; i++)
+                {
+                    merged.Add(existing[i]);
+                }
+            }
+
+            merged.Add(new KeyValuePair<string, object>(SemanticConventions.AttributeMicrosoftOperationName, operationName));
+            logRecord.Attributes = merged;
         }
 
         /// <summary>

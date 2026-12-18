@@ -1,5 +1,6 @@
 namespace Microsoft.ApplicationInsights.Processors
 {
+    using System;
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Runtime.CompilerServices;
@@ -37,6 +38,7 @@ namespace Microsoft.ApplicationInsights.Processors
         internal const long WarmupTimeThresholdMs = 5_000;
 
         private readonly TelemetryContext context;
+        private readonly Func<Activity, string> httpRouteResolver;
         private readonly long constructedTimestamp;
 
         /// <summary>
@@ -55,8 +57,19 @@ namespace Microsoft.ApplicationInsights.Processors
         /// </summary>
         /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
         public TelemetryContextActivityProcessor(TelemetryContext context)
+            : this(context, httpRouteResolver: null)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="TelemetryContextActivityProcessor"/> class.
+        /// </summary>
+        /// <param name="context">The client-level <see cref="TelemetryContext"/> to apply.</param>
+        /// <param name="httpRouteResolver">Host-specific resolver for the route of an HTTP request that is still running, or null.</param>
+        public TelemetryContextActivityProcessor(TelemetryContext context, Func<Activity, string> httpRouteResolver)
         {
             this.context = context;
+            this.httpRouteResolver = httpRouteResolver;
             this.constructedTimestamp = Stopwatch.GetTimestamp();
         }
 
@@ -85,6 +98,8 @@ namespace Microsoft.ApplicationInsights.Processors
                 // Slow path: full context evaluation during warmup
                 this.SlowPathOnEnd(activity);
             }
+
+            this.ApplyOperationName(activity);
 
             base.OnEnd(activity);
         }
@@ -132,6 +147,27 @@ namespace Microsoft.ApplicationInsights.Processors
             if (!string.IsNullOrEmpty(value) && activity.GetTagItem(key) == null)
             {
                 activity.SetTag(key, value);
+            }
+        }
+
+        /// <summary>
+        /// Gives a dependency the operation name of its enclosing operation, when neither the item nor the
+        /// client context set one. Requests are skipped: the exporter names them, and it also uses
+        /// <c>microsoft.operation_name</c> as the request name, so setting it would rename a nested request.
+        /// </summary>
+        private void ApplyOperationName(Activity activity)
+        {
+            if (activity.Parent == null
+                || OperationNameResolver.IsRequest(activity)
+                || activity.GetTagItem(SemanticConventions.AttributeMicrosoftOperationName) != null)
+            {
+                return;
+            }
+
+            var operationName = OperationNameResolver.Resolve(activity.Parent, this.httpRouteResolver);
+            if (!string.IsNullOrEmpty(operationName))
+            {
+                activity.SetTag(SemanticConventions.AttributeMicrosoftOperationName, operationName);
             }
         }
 
